@@ -2,7 +2,11 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.ktfmt)
 }
+
+// Google Kotlin style (https://developer.android.com/kotlin/style-guide).
+ktfmt { googleStyle() }
 
 android {
   namespace = "tv.kenley.workbench"

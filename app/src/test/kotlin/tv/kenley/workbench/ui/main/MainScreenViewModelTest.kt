@@ -1,12 +1,12 @@
 package tv.kenley.workbench.ui.main
 
-import tv.kenley.workbench.data.DataRepository
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import tv.kenley.workbench.data.DataRepository
 
 class MainScreenViewModelTest {
   @Test

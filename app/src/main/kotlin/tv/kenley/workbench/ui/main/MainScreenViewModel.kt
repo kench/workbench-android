@@ -2,13 +2,13 @@ package tv.kenley.workbench.ui.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import tv.kenley.workbench.data.DataRepository
-import tv.kenley.workbench.ui.main.MainScreenUiState.Success
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import tv.kenley.workbench.data.DataRepository
+import tv.kenley.workbench.ui.main.MainScreenUiState.Success
 
 class MainScreenViewModel(dataRepository: DataRepository) : ViewModel() {
   val uiState: StateFlow<MainScreenUiState> =

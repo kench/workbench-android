@@ -38,7 +38,7 @@ fun MainScreen(
     MainScreenUiState.Loading -> {
       Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         CircularProgressIndicator()
       }
@@ -60,24 +60,25 @@ internal fun MainScreen(data: List<String>, modifier: Modifier = Modifier) {
     topBar = {
       CenterAlignedTopAppBar(
         title = { Text(stringResource(R.string.app_name)) },
-        colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primaryContainer,
-          titleContentColor = MaterialTheme.colorScheme.primary
-        )
+        colors =
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            titleContentColor = MaterialTheme.colorScheme.primary,
+          ),
       )
-    }
+    },
   ) { innerPadding ->
 
     // App Content
 
     Column(
       modifier = Modifier.padding(innerPadding),
-      verticalArrangement = Arrangement.spacedBy(8.dp)
+      verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       data.forEach { Greeting(it) }
       Button(
         modifier = Modifier.padding(24.dp, 24.dp),
-        onClick = { /* Button clicked */ }
+        onClick = { /* Button clicked */ },
       ) {
         Text("OK")
       }
@@ -93,7 +94,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
   Text(
     text = "Hello $name !",
     modifier = modifier.padding(16.dp, 16.dp),
-    style = MaterialTheme.typography.bodyLarge
+    style = MaterialTheme.typography.bodyLarge,
   )
 }
 
@@ -102,4 +103,3 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 fun MainScreenPreview() {
   WorkbenchTheme { MainScreen(listOf("Android")) }
 }
-
