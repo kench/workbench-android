@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signing keys and their passwords never go in the repository (LLD 4, section 9).
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Build outputs
+*.apk
+*.aab

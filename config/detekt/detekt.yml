@@ -1,0 +1,11 @@
+# Overrides of detekt's defaults. Formatting belongs to ktfmt, so detekt's formatting rules stay off.
+naming:
+  FunctionNaming:
+    # Composable functions are UpperCamelCase (Google Kotlin style and Compose API guidelines).
+    ignoreAnnotated: ["Composable"]
+style:
+  MagicNumber:
+    # Compose dimensions and colours are literals by convention.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ["Composable", "Preview"]
