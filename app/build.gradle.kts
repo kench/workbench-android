@@ -49,6 +49,9 @@ android {
     warningsAsErrors = true
     abortOnError = true
     checkDependencies = true
+    // Version updates come from Dependabot. Failing the build whenever a newer release
+    // appears would break CI on unrelated changes.
+    disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
   }
 
   buildTypes {
@@ -77,6 +80,11 @@ android {
 
 kotlin {
   jvmToolchain(17)
+}
+
+// Robolectric needs Java 21 to run Android SDK 35 and later.
+tasks.withType<Test>().configureEach {
+  javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 
 dependencies {
