@@ -27,6 +27,8 @@ import tv.kenley.workbench.R
 import tv.kenley.workbench.data.DefaultDataRepository
 import tv.kenley.workbench.ui.theme.WorkbenchTheme
 
+// onItemClick is for the first destination; nothing navigates from here yet.
+@Suppress("UnusedParameter")
 @Composable
 fun MainScreen(
   onItemClick: (NavKey) -> Unit,
@@ -82,9 +84,6 @@ internal fun MainScreen(data: List<String>, modifier: Modifier = Modifier) {
       ) {
         Text("OK")
       }
-
-      // TODO: Extend app UI with more Jetpack Compose UI elements here
-
     }
   }
 }
