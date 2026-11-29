@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,9 +25,13 @@ class WorkbenchThemeTest {
   }
 
   @Test
-  fun dynamic_lightAndDark_render() {
-    primaryFor(darkTheme = false, dynamicColor = true)
-    primaryFor(darkTheme = true, dynamicColor = true)
+  fun dynamicLight_renders() {
+    assertNotEquals(Color.Unspecified, primaryFor(darkTheme = false, dynamicColor = true))
+  }
+
+  @Test
+  fun dynamicDark_renders() {
+    assertNotEquals(Color.Unspecified, primaryFor(darkTheme = true, dynamicColor = true))
   }
 
   private fun primaryFor(darkTheme: Boolean, dynamicColor: Boolean): Color {
