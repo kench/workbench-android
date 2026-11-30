@@ -23,3 +23,6 @@ keystore.properties
 # Build outputs
 *.apk
 *.aab
+
+# Build output of every module and of build-logic.
+build/

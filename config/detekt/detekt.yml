@@ -3,6 +3,10 @@ naming:
   FunctionNaming:
     # Composable functions are UpperCamelCase (Google Kotlin style and Compose API guidelines).
     ignoreAnnotated: ["Composable"]
+  MatchingDeclarationName:
+    # Google Kotlin style names a file after its class only when that class is all it holds. A key
+    # plus its entry functions (FooNavigation.kt) takes a descriptive name.
+    active: false
 style:
   MagicNumber:
     # Compose dimensions and colours are literals by convention.
