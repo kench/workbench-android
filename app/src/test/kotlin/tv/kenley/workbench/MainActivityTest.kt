@@ -27,9 +27,7 @@ class MainActivityTest {
     composeTestRule
       .onNodeWithTag(navigationTestTag(TopLevelDestination.DASHBOARD))
       .assertIsSelected()
-    composeTestRule
-      .onNodeWithText("Cards from your Helios devices will show up here.")
-      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Helios isn't set up in this build yet.").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(navigationTestTag(TopLevelDestination.TOOLS)).performClick()
     composeTestRule.onNodeWithText("Counter").performClick()
