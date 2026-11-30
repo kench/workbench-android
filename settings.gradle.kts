@@ -1,4 +1,5 @@
 pluginManagement {
+  includeBuild("build-logic")
   repositories {
     google {
       content {
@@ -33,3 +34,11 @@ plugins {
 rootProject.name = "Workbench"
 
 include(":app")
+include(":core:datastore")
+include(":core:testing")
+include(":core:tool")
+include(":core:ui")
+include(":feature:dashboard")
+include(":feature:settings")
+include(":feature:tool-sample")
+include(":feature:tools")

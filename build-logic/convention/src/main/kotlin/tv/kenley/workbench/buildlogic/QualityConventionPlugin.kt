@@ -1,0 +1,63 @@
+package tv.kenley.workbench.buildlogic
+
+import com.ncorti.ktfmt.gradle.KtfmtExtension
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
+
+private const val MIN_LINE_COVERAGE = 90
+
+/**
+ * The quality gates every module gets (Workbench LLD 4): ktfmt in Google style, detekt with no
+ * baseline, and at least 90% line coverage of hand-written code per module.
+ */
+class QualityConventionPlugin : Plugin<Project> {
+  override fun apply(target: Project) {
+    with(target) {
+      pluginManager.apply("com.ncorti.ktfmt.gradle")
+      pluginManager.apply("io.gitlab.arturbosch.detekt")
+      pluginManager.apply("org.jetbrains.kotlinx.kover")
+
+      // Google Kotlin style (https://developer.android.com/kotlin/style-guide).
+      extensions.configure<KtfmtExtension> { googleStyle() }
+
+      // detekt's default rules plus config/detekt/detekt.yml. Any issue fails the build.
+      extensions.configure<DetektExtension> {
+        buildUponDefaultConfig = true
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+      }
+
+      // Every exclusion is listed here with its reason.
+      extensions.configure<KoverProjectExtension> {
+        reports {
+          filters {
+            excludes {
+              // Compose @Preview functions only render in the IDE.
+              annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+              // Generated code: Dagger and Hilt, the Compose compiler and kotlinx.serialization.
+              annotatedBy("dagger.internal.DaggerGenerated")
+              classes(
+                "*Hilt_*",
+                "*_HiltModules*",
+                "*_HiltComponents*",
+                "*_ComponentTreeDeps",
+                "*_GeneratedInjector",
+                "*_Factory",
+                "*_Factory\$*",
+                "*_MembersInjector",
+                "*_Provide*Factory",
+                "dagger.hilt.internal.*",
+                "hilt_aggregated_deps.*",
+                "*.ComposableSingletons*",
+                "*\$\$serializer",
+              )
+            }
+          }
+          variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }
+        }
+      }
+    }
+  }
+}

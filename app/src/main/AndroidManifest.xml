@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:name=".WorkbenchApplication"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -11,7 +12,12 @@
         android:theme="@style/Theme.Workbench">
         <activity
             android:name=".MainActivity"
+            android:configChanges="density|orientation|screenLayout|screenSize|smallestScreenSize"
             android:exported="true">
+            <!-- Starting size of the Meta Quest panel. Other devices ignore it. -->
+            <layout
+                android:defaultWidth="1024dp"
+                android:defaultHeight="640dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
