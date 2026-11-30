@@ -12,6 +12,13 @@ class ToolIdTest {
   }
 
   @Test
+  fun sameValue_isEqual() {
+    val ids: Set<ToolId> = setOf(ToolId("sample.counter"), ToolId("sample.counter"))
+
+    assertEquals(setOf(ToolId("sample.counter")), ids)
+  }
+
+  @Test
   fun singleSegment_isRejected() {
     assertThrows(IllegalArgumentException::class.java) { ToolId("counter") }
   }
