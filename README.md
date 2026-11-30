@@ -15,4 +15,5 @@ Needs JDK 17 and 21, and the Android SDK.
 ./gradlew testDebugUnitTest koverVerifyDebug               # tests, 90% line coverage
 ```
 
-Install on a device with `adb install app/build/outputs/apk/debug/app-debug.apk`.
+Install on a device with `adb install app/build/outputs/apk/debug/app-debug.apk`. Every CI run also
+uploads the debug APK as an `app-debug-<commit>` artifact.
