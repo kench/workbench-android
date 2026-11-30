@@ -3,6 +3,14 @@
 Workbench: a Kotlin and Compose Android app (`tv.kenley.workbench`, min SDK 31). Design: the
 "Workbench" pages in Notion (HLD and LLDs 1 to 4). Read the relevant LLD before changing code.
 
+## Layout
+
+- `:app` is the shell: Hilt entry point, Navigation 3 back stacks, bar or rail by window size.
+- `:core:*` holds shared code. `:feature:*` modules depend only on `:core:*`, never on each other.
+- A tool is a `:feature:tool-*` module that binds a `Tool` (`:core:tool`) with `@IntoSet`.
+- `build-logic/` has the convention plugins (`workbench.feature`, `workbench.hilt`, ...). Shared
+  build settings go there, not in module build files.
+
 ## Check your work
 
 ```sh
@@ -13,7 +21,8 @@ Workbench: a Kotlin and Compose Android app (`tv.kenley.workbench`, min SDK 31).
 ## Rules
 
 - Google Kotlin style through ktfmt (`googleStyle()`). detekt and Lint warnings fail the build.
-- At least 90% line coverage (Kover). Exclusions are listed in `app/build.gradle.kts` with a reason.
+- At least 90% line coverage in every module (Kover). Exclusions are listed in
+  `build-logic/.../QualityConventionPlugin.kt` with a reason.
 - Conventional Commits for commits and PR titles, squash merges.
 - No secrets: the repository will be public. Signing keys only come from CI secrets.
 - Google Play Services is optional: call it only behind an availability check. Never add the
