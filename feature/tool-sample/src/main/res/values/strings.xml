@@ -1,0 +1,7 @@
+<resources>
+    <string name="tool_sample_counter_title">Counter</string>
+    <string name="tool_sample_counter_description">A number to count up and down. It\'s kept between launches.</string>
+    <string name="tool_sample_counter_increment">Add one</string>
+    <string name="tool_sample_counter_decrement">Subtract one</string>
+    <string name="tool_sample_counter_reset">Reset</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_empty">Cards from your Helios devices will show up here.</string>
+</resources>
