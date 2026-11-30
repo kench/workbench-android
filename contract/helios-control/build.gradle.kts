@@ -12,7 +12,7 @@ openApiGenerate {
   generatorName.set("kotlin")
   library.set("jvm-okhttp4")
   inputSpec.set(file("openapi/HeliosControl.openapi.json").absolutePath)
-  outputDir.set(generatedDir.map { it.asFile.absolutePath })
+  outputDir.set(generatedDir)
   packageName.set("tv.kenley.workbench.contract.heliocontrol")
   configOptions.set(
     mapOf(
