@@ -13,6 +13,9 @@ import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 internal const val COMPILE_SDK = 37
+
+// Compose 1.13 (BOM 2026.11) and later need API level 37.1 to compile against.
+internal const val COMPILE_SDK_MINOR = 1
 internal const val TARGET_SDK = 37
 internal const val MIN_SDK = 31
 private const val BYTECODE_JAVA = 17
@@ -24,6 +27,7 @@ private const val TEST_JAVA = 21
 internal fun Project.configureKotlinAndroid(android: CommonExtension) {
   android.apply {
     compileSdk = COMPILE_SDK
+    compileSdkMinor = COMPILE_SDK_MINOR
     defaultConfig.minSdk = MIN_SDK
     compileOptions.apply {
       sourceCompatibility = JavaVersion.VERSION_17
