@@ -14,10 +14,10 @@ import tv.kenley.workbench.core.auth.AccessTokenProvider
 
 /**
  * The Control API for clients with tokens: helios-cloud's `ControlTokenApiUrl` output, without a
- * trailing slash. It isn't a secret (the console's `config.json` serves it too). Blank until it's
- * filled in, and then [DeviceRepository] answers [ApiError.NotConfigured].
+ * trailing slash. It isn't a secret (the console's `config.json` serves it too). While it's blank,
+ * [DeviceRepository] answers [ApiError.NotConfigured].
  */
-internal const val HELIOS_CONTROL_API_URL = ""
+internal const val HELIOS_CONTROL_API_URL = "https://y67qx9zyp0.execute-api.us-west-2.amazonaws.com"
 
 private val TIMEOUT: Duration = Duration.ofSeconds(20)
 
