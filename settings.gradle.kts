@@ -34,6 +34,7 @@ plugins {
 rootProject.name = "Workbench"
 
 include(":app")
+include(":core:auth")
 include(":core:datastore")
 include(":core:testing")
 include(":core:tool")

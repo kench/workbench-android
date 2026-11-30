@@ -53,6 +53,12 @@ class QualityConventionPlugin : Plugin<Project> {
                 "*.ComposableSingletons*",
                 "*\$\$serializer",
               )
+              // Needs a browser, the network or the Android Keystore, none of which Robolectric
+              // has. AuthManager, which acts on their results, is tested with fakes.
+              classes(
+                "tv.kenley.workbench.core.auth.AppAuthOidcClient*",
+                "tv.kenley.workbench.core.auth.KeystoreAeadKt",
+              )
             }
           }
           variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }
