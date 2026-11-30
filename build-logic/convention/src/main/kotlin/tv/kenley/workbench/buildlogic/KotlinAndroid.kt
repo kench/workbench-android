@@ -34,9 +34,6 @@ internal fun Project.configureKotlinAndroid(android: CommonExtension) {
       warningsAsErrors = true
       abortOnError = true
       checkDependencies = true
-      // Print every issue in the CI log, not just the first.
-      textReport = true
-      textOutput = file("stdout")
       // Version updates come from Dependabot. Failing the build whenever a newer release
       // appears would break CI on unrelated changes.
       disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
