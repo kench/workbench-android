@@ -45,6 +45,7 @@ private fun DeviceSummary.toHeliosDevice() =
       when (role) {
         DeviceRole.SCANNER -> HeliosDevice.Role.Scanner
         DeviceRole.TRANSCODER -> HeliosDevice.Role.Transcoder
+        DeviceRole.UNKNOWN_DEFAULT_OPEN_API -> HeliosDevice.Role.Unknown
       },
     enabled = status == DeviceStatus.ACTIVE,
     connected = connected,

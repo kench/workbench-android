@@ -16,5 +16,7 @@ data class HeliosDevice(
   enum class Role {
     Scanner,
     Transcoder,
+    /** A role this version of the app doesn't know yet. */
+    Unknown,
   }
 }

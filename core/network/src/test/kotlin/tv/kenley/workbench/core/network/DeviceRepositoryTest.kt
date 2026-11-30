@@ -66,6 +66,19 @@ class DeviceRepositoryTest {
   }
 
   @Test
+  fun devices_newRoleFromANewerServer_isUnknown() = runTest {
+    server.enqueue(
+      json(
+        """{"devices":[{"deviceId":"d-1","thingName":"t-1","role":"relay","status":"active"}]}""",
+      ),
+    )
+
+    val result = repository.devices() as ApiResult.Success
+
+    assertEquals(HeliosDevice.Role.Unknown, result.value.single().role)
+  }
+
+  @Test
   fun devices_notConfigured() = runTest {
     val unconfigured = HeliosDeviceRepository(DefaultApi("", OkHttpClient()), configured = false)
 

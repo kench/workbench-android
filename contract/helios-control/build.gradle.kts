@@ -18,6 +18,8 @@ openApiGenerate {
       "serializationLibrary" to "kotlinx_serialization",
       "useCoroutines" to "true",
       "enumPropertyNaming" to "UPPERCASE",
+      // A value from a newer server decodes as UNKNOWN_DEFAULT_OPEN_API instead of failing.
+      "enumUnknownDefaultCase" to "true",
       "omitGradleWrapper" to "true",
     )
   )

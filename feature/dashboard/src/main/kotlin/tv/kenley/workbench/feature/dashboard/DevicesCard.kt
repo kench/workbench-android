@@ -69,6 +69,7 @@ private fun DeviceList(state: DevicesCardState.Devices) {
             when (device.role) {
               HeliosDevice.Role.Scanner -> R.string.device_role_scanner
               HeliosDevice.Role.Transcoder -> R.string.device_role_transcoder
+              HeliosDevice.Role.Unknown -> R.string.device_role_unknown
             },
           ),
           style = MaterialTheme.typography.bodySmall,

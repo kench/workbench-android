@@ -18,4 +18,5 @@
     <string name="device_disabled">Disabled</string>
     <string name="device_role_scanner">Scanner</string>
     <string name="device_role_transcoder">Transcoder</string>
+    <string name="device_role_unknown">Other</string>
 </resources>

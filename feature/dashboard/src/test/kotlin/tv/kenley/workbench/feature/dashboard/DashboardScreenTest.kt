@@ -52,7 +52,7 @@ class DashboardScreenTest {
           device("t-online"),
           device("t-offline", connected = false, role = HeliosDevice.Role.Transcoder),
           device("t-disabled", enabled = false),
-          device("t-unknown", connected = null),
+          device("t-unknown", connected = null, role = HeliosDevice.Role.Unknown),
         ),
       )
     composeTestRule.setContent { DevicesCard(state = devices, onRetry = {}) }
@@ -66,6 +66,7 @@ class DashboardScreenTest {
         "Disabled",
         "Not known",
         "Transcoder",
+        "Other",
       )) {
       composeTestRule.onNodeWithText(text).assertIsDisplayed()
     }
