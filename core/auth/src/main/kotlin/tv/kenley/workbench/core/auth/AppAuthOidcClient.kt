@@ -2,7 +2,7 @@ package tv.kenley.workbench.core.auth
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,7 +47,7 @@ internal class AppAuthOidcClient(
           configuration(),
           config.clientId,
           ResponseTypeValues.CODE,
-          Uri.parse(config.redirectUri),
+          config.redirectUri.toUri(),
         )
         .setScopes(config.scopes)
         .setAdditionalParameters(mapOf("resource" to config.resource))
@@ -104,7 +104,7 @@ internal class AppAuthOidcClient(
     val request =
       EndSessionRequest.Builder(configuration)
         .setIdTokenHint(idToken)
-        .setPostLogoutRedirectUri(Uri.parse(config.postLogoutRedirectUri))
+        .setPostLogoutRedirectUri(config.postLogoutRedirectUri.toUri())
         // Cognito's /logout reads these instead of the OpenID Connect names.
         .setAdditionalParameters(
           mapOf("client_id" to config.clientId, "logout_uri" to config.postLogoutRedirectUri),
@@ -119,7 +119,7 @@ internal class AppAuthOidcClient(
 
   private suspend fun discover(): AuthorizationServiceConfiguration =
     suspendCancellableCoroutine { continuation ->
-      AuthorizationServiceConfiguration.fetchFromIssuer(Uri.parse(config.issuer)) { found, error ->
+      AuthorizationServiceConfiguration.fetchFromIssuer(config.issuer.toUri()) { found, error ->
         continuation.resumeWith(
           runCatching {
             found ?: throw IOException("Couldn't read the identity provider's configuration", error)

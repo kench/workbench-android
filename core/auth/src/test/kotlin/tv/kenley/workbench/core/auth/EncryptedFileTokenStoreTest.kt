@@ -47,7 +47,13 @@ class EncryptedFileTokenStoreTest {
 
   private fun newAead(): Aead {
     AeadConfig.register()
-    return KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
+    return KeysetHandle.newBuilder()
+      .addEntry(
+        KeysetHandle.generateEntryFromParameters(PredefinedAeadParameters.AES256_GCM)
+          .withRandomId()
+          .makePrimary(),
+      )
+      .build()
       .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
   }
 }

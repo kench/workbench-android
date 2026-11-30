@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.time.Duration
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tv.kenley.workbench.core.auth.AuthState.SignedOut.Reason
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class AuthManagerTest {
   private val config = IdentityConfig.Workbench.copy(clientId = "client")

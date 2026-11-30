@@ -55,9 +55,7 @@ class MainActivityTest {
     composeTestRule
       .onNodeWithTag(navigationTestTag(TopLevelDestination.SETTINGS))
       .assertIsSelected()
-    composeTestRule
-      .onNodeWithText("Theme, sign-in and glance screen settings will show up here.")
-      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Sign-in isn't set up in this build yet.").assertIsDisplayed()
   }
 
   private fun pressBack() {
