@@ -1,6 +1,5 @@
 package tv.kenley.workbench.feature.tools
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -24,11 +23,12 @@ fun ToolListScreen(tools: List<Tool>, onOpen: (Tool) -> Unit, modifier: Modifier
       LazyColumn {
         items(tools, key = { it.id.value }) { tool ->
           ListItem(
-            headlineContent = { Text(stringResource(tool.title)) },
-            supportingContent = { Text(stringResource(tool.description)) },
+            onClick = { onOpen(tool) },
             leadingContent = { Icon(painterResource(tool.icon), contentDescription = null) },
-            modifier = Modifier.clickable { onOpen(tool) },
-          )
+            supportingContent = { Text(stringResource(tool.description)) },
+          ) {
+            Text(stringResource(tool.title))
+          }
         }
       }
     }
