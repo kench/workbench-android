@@ -59,7 +59,7 @@ class DashboardScreenTest {
 
     for (text in
       listOf(
-        "1 of 4 online",
+        "1 of 4 devices online",
         "t-online",
         "Online",
         "Offline",
@@ -83,7 +83,7 @@ class DashboardScreenTest {
     repository.result = ApiResult.Success(listOf(device("t-1")))
     composeTestRule.onNodeWithText("Retry").performClick()
 
-    composeTestRule.onNodeWithText("1 of 1 online").assertIsDisplayed()
+    composeTestRule.onNodeWithText("1 of 1 device online").assertIsDisplayed()
     assertEquals(2, repository.calls)
   }
 }

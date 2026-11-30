@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tv.kenley.workbench.core.network.HeliosDevice
@@ -51,7 +52,12 @@ private fun DeviceList(state: DevicesCardState.Devices) {
     return
   }
   Text(
-    stringResource(R.string.devices_summary, state.online, state.devices.size),
+    pluralStringResource(
+      R.plurals.devices_summary,
+      state.devices.size,
+      state.online,
+      state.devices.size,
+    ),
     style = MaterialTheme.typography.bodyLarge,
   )
   for (device in state.devices) {
