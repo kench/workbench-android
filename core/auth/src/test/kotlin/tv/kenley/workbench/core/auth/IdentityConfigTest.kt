@@ -17,6 +17,15 @@ class IdentityConfigTest {
   }
 
   @Test
+  fun workbench_usesTheUpdatedIssuerFormat() {
+    // ID tokens carry this issuer; the older cognito-idp host fails AppAuth's issuer check.
+    assertEquals(
+      "https://issuer-cognito-idp.us-west-2.amazonaws.com/us-west-2_CldV7cnq6",
+      IdentityConfig.Workbench.issuer,
+    )
+  }
+
+  @Test
   fun isConfigured_needsAClientId() {
     assertFalse(IdentityConfig.Workbench.copy(clientId = " ").isConfigured)
     assertTrue(IdentityConfig.Workbench.copy(clientId = "abc123").isConfigured)

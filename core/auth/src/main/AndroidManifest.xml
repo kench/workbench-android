@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!--
+          AppAuth declares this AppCompatActivity without a theme, so it would inherit the app's
+          platform theme and crash in onCreate when the sign-in redirect arrives. Give it the same
+          translucent AppCompat theme that AppAuth uses for AuthorizationManagementActivity.
+        -->
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:theme="@style/Theme.AppCompat.Translucent.NoTitleBar" />
+    </application>
+
+</manifest>

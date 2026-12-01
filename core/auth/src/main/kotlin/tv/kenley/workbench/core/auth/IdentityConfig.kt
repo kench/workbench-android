@@ -22,7 +22,10 @@ data class IdentityConfig(
      */
     val Workbench =
       IdentityConfig(
-        issuer = "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_CldV7cnq6",
+        // identity-provider's `Issuer` output. The pool uses Cognito's updated issuer format, so
+        // tokens carry the `issuer-cognito-idp` host. Discovery under the older `cognito-idp` host
+        // reports the older issuer, and AppAuth would reject every ID token as an issuer mismatch.
+        issuer = "https://issuer-cognito-idp.us-west-2.amazonaws.com/us-west-2_CldV7cnq6",
         clientId = "go96075nok4b6i8u360agf7kt",
         redirectUri = "tv.kenley.workbench:/oauth2redirect",
         postLogoutRedirectUri = "tv.kenley.workbench:/signedout",
