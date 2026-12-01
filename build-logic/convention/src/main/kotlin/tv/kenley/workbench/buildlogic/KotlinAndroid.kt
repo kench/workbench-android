@@ -29,6 +29,9 @@ internal fun Project.configureKotlinAndroid(android: CommonExtension) {
     compileSdk = COMPILE_SDK
     compileSdkMinor = COMPILE_SDK_MINOR
     defaultConfig.minSdk = MIN_SDK
+    // AppAuth's redirect activity (from :core:auth) listens on this scheme. Every module that
+    // has :core:auth on its classpath merges that activity's manifest, tests included.
+    defaultConfig.manifestPlaceholders["appAuthRedirectScheme"] = "tv.kenley.workbench"
     compileOptions.apply {
       sourceCompatibility = JavaVersion.VERSION_17
       targetCompatibility = JavaVersion.VERSION_17

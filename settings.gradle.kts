@@ -34,8 +34,10 @@ plugins {
 rootProject.name = "Workbench"
 
 include(":app")
+include(":contract:helios-control")
 include(":core:auth")
 include(":core:datastore")
+include(":core:network")
 include(":core:testing")
 include(":core:tool")
 include(":core:ui")

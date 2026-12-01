@@ -1,4 +1,22 @@
 <resources>
     <string name="dashboard_title">Dashboard</string>
-    <string name="dashboard_empty">Cards from your Helios devices will show up here.</string>
+    <string name="devices_title">Helios devices</string>
+    <string name="devices_loading">Loading your devices…</string>
+    <string name="devices_not_signed_in">Sign in from Settings to see your devices.</string>
+    <string name="devices_not_configured">Helios isn\'t set up in this build yet.</string>
+    <string name="devices_offline">Couldn\'t reach Helios. Check your connection.</string>
+    <string name="devices_failed">Helios didn\'t answer as expected.</string>
+    <string name="devices_retry">Retry</string>
+    <string name="devices_empty">No devices yet.</string>
+    <plurals name="devices_summary">
+        <item quantity="one">%1$d of %2$d device online</item>
+        <item quantity="other">%1$d of %2$d devices online</item>
+    </plurals>
+    <string name="device_online">Online</string>
+    <string name="device_offline">Offline</string>
+    <string name="device_unknown">Not known</string>
+    <string name="device_disabled">Disabled</string>
+    <string name="device_role_scanner">Scanner</string>
+    <string name="device_role_transcoder">Transcoder</string>
+    <string name="device_role_unknown">Other</string>
 </resources>

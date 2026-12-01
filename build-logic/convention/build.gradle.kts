@@ -36,6 +36,10 @@ gradlePlugin {
       id = "workbench.feature"
       implementationClass = "tv.kenley.workbench.buildlogic.FeatureConventionPlugin"
     }
+    register("contract") {
+      id = "workbench.contract"
+      implementationClass = "tv.kenley.workbench.buildlogic.ContractConventionPlugin"
+    }
     register("quality") {
       id = "workbench.quality"
       implementationClass = "tv.kenley.workbench.buildlogic.QualityConventionPlugin"

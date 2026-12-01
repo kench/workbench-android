@@ -9,5 +9,5 @@ import kotlinx.serialization.Serializable
 
 /** Adds the dashboard's screens to the app's entry provider. */
 fun EntryProviderScope<NavKey>.dashboardEntries() {
-  entry<DashboardKey> { DashboardScreen() }
+  entry<DashboardKey> { DashboardRoute() }
 }
