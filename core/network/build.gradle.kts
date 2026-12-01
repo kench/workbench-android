@@ -11,3 +11,15 @@ dependencies {
   testImplementation(project(":core:testing"))
   testImplementation(libs.okhttp.mockwebserver)
 }
+
+// The contract tests (HeliosContractTest) read helios-contract's OpenAPI document and recorded
+// answers from :contract:helios-control, which scripts/update-helios-contract.sh keeps in step.
+val heliosContract = rootProject.layout.projectDirectory.dir("contract/helios-control/openapi")
+
+tasks.withType<Test>().configureEach {
+  inputs
+    .dir(heliosContract)
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+    .withPropertyName("heliosContract")
+  systemProperty("heliosContract", heliosContract.asFile.path)
+}

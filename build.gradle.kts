@@ -11,4 +11,5 @@ plugins {
   alias(libs.plugins.detekt) apply false
   alias(libs.plugins.kover) apply false
   alias(libs.plugins.openapi.generator) apply false
+  alias(libs.plugins.room) apply false
 }

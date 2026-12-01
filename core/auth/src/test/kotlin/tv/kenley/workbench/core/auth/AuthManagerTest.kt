@@ -26,12 +26,21 @@ class AuthManagerTest {
   private val client = FakeOidcClient(clock)
   private val saved = StoredAuth("refresh-1", "id-1", "person-1", "Kenley")
   private val signedIn = AuthState.SignedIn(Account("person-1", "Kenley"))
+  private var signOuts = 0
 
   private fun TestScope.manager(
     store: TokenStore = InMemoryTokenStore(),
     identity: IdentityConfig = config,
   ): AuthManager =
-    AuthManager(identity, client, store, clock, backgroundScope).also { runCurrent() }
+    AuthManager(
+        identity,
+        client,
+        store,
+        clock,
+        backgroundScope,
+        setOf(SignOutListener { signOuts++ }),
+      )
+      .also { runCurrent() }
 
   @Test
   fun startsSignedOut_withNoSavedSession() = runTest {
@@ -252,6 +261,7 @@ class AuthManagerTest {
     assertEquals(listOf("refresh-1"), client.revoked)
     assertEquals(listOf<String?>("id-1"), client.endedSessionsFor)
     assertNull(manager.accessToken())
+    assertEquals(1, signOuts)
   }
 
   @Test
@@ -263,6 +273,7 @@ class AuthManagerTest {
     assertNull(manager.signOut())
 
     assertEquals(AuthState.SignedOut(), manager.state.value)
+    assertEquals(1, signOuts)
   }
 
   @Test
@@ -272,5 +283,17 @@ class AuthManagerTest {
     assertNull(manager.signOut())
 
     assertEquals(emptyList<String>(), client.revoked)
+    assertEquals(0, signOuts)
+  }
+
+  @Test
+  fun expiredSession_isNotASignOut() = runTest {
+    client.refreshResult = { throw RefreshRejectedException(IOException()) }
+    val manager = manager(InMemoryTokenStore(saved))
+
+    assertNull(manager.accessToken())
+
+    assertEquals(AuthState.SignedOut(Reason.SessionExpired), manager.state.value)
+    assertEquals(0, signOuts)
   }
 }

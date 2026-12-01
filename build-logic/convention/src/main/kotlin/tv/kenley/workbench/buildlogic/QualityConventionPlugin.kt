@@ -53,6 +53,8 @@ class QualityConventionPlugin : Plugin<Project> {
                 "*.ComposableSingletons*",
                 "*\$\$serializer",
               )
+              // Room's generated database and DAO implementations.
+              classes("*_Impl", "*_Impl\$*")
               // Needs a browser, the network or the Android Keystore, none of which Robolectric
               // has. AuthManager, which acts on their results, is tested with fakes.
               classes(

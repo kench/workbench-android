@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.text.format.DateUtils
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,6 +9,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Clock
+import java.time.Duration
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +20,7 @@ import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.HeliosDevice
 import tv.kenley.workbench.core.testing.MainDispatcherRule
+import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 @RunWith(AndroidJUnit4::class)
 class DashboardScreenTest {
@@ -26,14 +31,19 @@ class DashboardScreenTest {
   fun devicesCard_showsEachState() {
     val states =
       mapOf(
-        DevicesCardState.Loading to "Loading your devices…",
-        DevicesCardState.NotSignedIn to "Sign in from Settings to see your devices.",
-        DevicesCardState.NotConfigured to "Helios isn't set up in this build yet.",
-        DevicesCardState.Failed(offline = true) to "Couldn't reach Helios. Check your connection.",
-        DevicesCardState.Failed(offline = false) to "Helios didn't answer as expected.",
-        DevicesCardState.Devices(emptyList()) to "No devices yet.",
+        DevicesCardState(refreshing = true) to "Loading your devices…",
+        DevicesCardState(notice = Notice.NotSignedIn) to
+          "Sign in from Settings to see your devices.",
+        DevicesCardState(notice = Notice.SessionExpired) to
+          "Your session ended. Sign in again from Settings to update your devices.",
+        DevicesCardState(notice = Notice.NotConfigured) to "Helios isn't set up in this build yet.",
+        DevicesCardState(notice = Notice.Offline) to
+          "Couldn't reach Helios. Check your connection.",
+        DevicesCardState(notice = Notice.Failed) to "Helios didn't answer as expected.",
+        DevicesCardState(emptyList()) to "No devices yet.",
+        DevicesCardState(emptyList(), refreshing = true) to "Updating…",
       )
-    var state by mutableStateOf<DevicesCardState>(DevicesCardState.Loading)
+    var state by mutableStateOf(DevicesCardState())
     composeTestRule.setContent { DashboardScreen(devices = state, onRetryDevices = {}) }
 
     composeTestRule.onNodeWithText("Dashboard").assertIsDisplayed()
@@ -45,20 +55,31 @@ class DashboardScreenTest {
   }
 
   @Test
-  fun devicesCard_listsDevices() {
+  fun devicesCard_listsDevicesAndWhenTheyWereUpdated() {
+    val clock = Clock.fixed(fetchedAt.plus(Duration.ofMinutes(5)), ZoneOffset.UTC)
     val devices =
-      DevicesCardState.Devices(
+      DevicesCardState(
         listOf(
           device("t-online"),
           device("t-offline", connected = false, role = HeliosDevice.Role.Transcoder),
           device("t-disabled", enabled = false),
           device("t-unknown", connected = null, role = HeliosDevice.Role.Unknown),
         ),
+        updatedAt = fetchedAt,
+        notice = Notice.Offline,
       )
-    composeTestRule.setContent { DevicesCard(state = devices, onRetry = {}) }
+    composeTestRule.setContent { DevicesCard(state = devices, onRetry = {}, clock = clock) }
 
+    val updated =
+      DateUtils.getRelativeTimeSpanString(
+        fetchedAt.toEpochMilli(),
+        clock.millis(),
+        DateUtils.MINUTE_IN_MILLIS,
+      )
     for (text in
       listOf(
+        "Couldn't reach Helios. Check your connection.",
+        "Retry",
         "1 of 4 devices online",
         "t-online",
         "Online",
@@ -67,8 +88,10 @@ class DashboardScreenTest {
         "Not known",
         "Transcoder",
         "Other",
+        "Updated $updated",
       )) {
-      composeTestRule.onNodeWithText(text).assertIsDisplayed()
+      // The card is taller than Robolectric's window, so check presence, not visibility.
+      composeTestRule.onNodeWithText(text).assertExists()
     }
   }
 
@@ -85,6 +108,6 @@ class DashboardScreenTest {
     composeTestRule.onNodeWithText("Retry").performClick()
 
     composeTestRule.onNodeWithText("1 of 1 device online").assertIsDisplayed()
-    assertEquals(2, repository.calls)
+    assertEquals(2, repository.owners.size)
   }
 }

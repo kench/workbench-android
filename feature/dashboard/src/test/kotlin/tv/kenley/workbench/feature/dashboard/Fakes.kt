@@ -2,12 +2,15 @@ package tv.kenley.workbench.feature.dashboard
 
 import android.content.Intent
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.data.Cached
+import tv.kenley.workbench.core.data.DeviceRepository
+import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
-import tv.kenley.workbench.core.network.DeviceRepository
 import tv.kenley.workbench.core.network.HeliosDevice
 
 val signedIn = AuthState.SignedIn(Account("person-1", "Kenley"))
@@ -38,11 +41,34 @@ class FakeAuthRepository(initial: AuthState = signedIn) : AuthRepository {
   override suspend fun signOut(): Intent? = null
 }
 
-class FakeDeviceRepository(var result: ApiResult<List<HeliosDevice>>) : DeviceRepository {
-  var calls = 0
+val fetchedAt: Instant = Instant.parse("2026-11-30T12:00:00Z")
 
-  override suspend fun devices(): ApiResult<List<HeliosDevice>> {
-    calls++
-    return result
+val nothingCached = Cached(emptyList<HeliosDevice>(), null, null, null)
+
+/**
+ * A cache that a refresh fills with [result], as the real one does. Set [gate] to hold refreshes
+ * until it completes.
+ */
+class FakeDeviceRepository(var result: ApiResult<List<HeliosDevice>>) : DeviceRepository {
+  override val devices = MutableStateFlow(nothingCached)
+  val owners = mutableListOf<String>()
+  var gate: CompletableDeferred<Unit>? = null
+
+  override suspend fun refresh(owner: String): ApiResult<Unit> {
+    owners += owner
+    gate?.await()
+    val current = devices.value
+    devices.value =
+      when (val result = result) {
+        is ApiResult.Success -> Cached(result.value, owner, fetchedAt, null)
+        is ApiResult.Failure ->
+          if (current.owner == owner) current.copy(lastError = result.error)
+          else Cached(emptyList(), owner, null, result.error)
+      }
+    return (result as? ApiResult.Failure) ?: ApiResult.Success(Unit)
+  }
+
+  fun cache(devices: List<HeliosDevice>, owner: String = "person-1", error: ApiError? = null) {
+    this.devices.value = Cached(devices, owner, fetchedAt, error)
   }
 }

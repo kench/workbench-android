@@ -1,70 +1,161 @@
 package tv.kenley.workbench.feature.dashboard
 
-import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.testing.MainDispatcherRule
+import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 class DashboardViewModelTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
   private val auth = FakeAuthRepository(AuthState.Loading)
   private val repository = FakeDeviceRepository(ApiResult.Success(listOf(device("t-1"))))
-  private val viewModel = DashboardViewModel(auth, repository)
+
+  private fun viewModel() = DashboardViewModel(auth, repository)
 
   @Test
   fun followsTheSignIn() = runTest {
+    val viewModel = viewModel()
     viewModel.devices.test {
-      assertEquals(DevicesCardState.Loading, awaitItem())
+      assertEquals(DevicesCardState(refreshing = true), awaitItem())
       auth.state.value = AuthState.NotConfigured
-      assertEquals(DevicesCardState.NotConfigured, awaitItem())
+      assertEquals(DevicesCardState(notice = Notice.NotConfigured), awaitItem())
       auth.state.value = AuthState.SignedOut()
-      assertEquals(DevicesCardState.NotSignedIn, awaitItem())
+      assertEquals(DevicesCardState(notice = Notice.NotSignedIn), awaitItem())
       auth.state.value = signedIn
-      assertEquals(DevicesCardState.Devices(listOf(device("t-1"))), awaitLoaded())
+      assertEquals(DevicesCardState(listOf(device("t-1")), fetchedAt), expectMostRecentItem())
+    }
+    assertEquals(listOf("person-1"), repository.owners)
+  }
+
+  @Test
+  fun showsTheCacheWhileRefreshing() = runTest {
+    auth.state.value = signedIn
+    repository.cache(listOf(device("cached")))
+    repository.gate = CompletableDeferred()
+    val viewModel = viewModel()
+
+    viewModel.devices.test {
+      assertEquals(
+        DevicesCardState(listOf(device("cached")), fetchedAt, refreshing = true),
+        expectMostRecentItem(),
+      )
+      repository.gate?.complete(Unit)
+      assertEquals(DevicesCardState(listOf(device("t-1")), fetchedAt), expectMostRecentItem())
     }
   }
 
   @Test
-  fun mapsEachError() = runTest {
+  fun failedRefresh_keepsTheCacheAndSaysWhy() = runTest {
     auth.state.value = signedIn
+    repository.cache(listOf(device("cached")))
     val expected =
-      // No two in a row are equal, or the state wouldn't change.
       mapOf(
-        ApiError.BadResponse to DevicesCardState.Failed(offline = false),
-        ApiError.Offline to DevicesCardState.Failed(offline = true),
-        ApiError.Http(500, null) to DevicesCardState.Failed(offline = false),
-        ApiError.NotSignedIn to DevicesCardState.NotSignedIn,
-        ApiError.NotConfigured to DevicesCardState.NotConfigured,
+        // No two in a row are the same notice, or the state wouldn't change.
+        ApiError.Offline to Notice.Offline,
+        ApiError.BadResponse to Notice.Failed,
+        ApiError.NotSignedIn to Notice.NotSignedIn,
+        ApiError.Http(500, null) to Notice.Failed,
+        ApiError.NotConfigured to Notice.NotConfigured,
       )
+    // Not the first expected error, so each one changes the state.
+    repository.result = ApiResult.Failure(ApiError.Http(503, null))
+    val viewModel = viewModel()
+
     viewModel.devices.test {
-      assertEquals(DevicesCardState.Devices(listOf(device("t-1"))), awaitLoaded())
-      for ((error, state) in expected) {
+      for ((error, notice) in expected) {
         repository.result = ApiResult.Failure(error)
         viewModel.reload()
-        assertEquals(state, awaitLoaded())
+        assertEquals(
+          DevicesCardState(listOf(device("cached")), fetchedAt, notice = notice),
+          expectMostRecentItem(),
+        )
       }
-      assertEquals(1 + expected.size, repository.calls)
     }
   }
 
-  /** Skips the Loading state, which a fast load may or may not show. */
-  private suspend fun ReceiveTurbine<DevicesCardState>.awaitLoaded(): DevicesCardState {
-    var item = awaitItem()
-    while (item == DevicesCardState.Loading) item = awaitItem()
-    return item
+  @Test
+  fun retryInProgress_hidesTheOldError() = runTest {
+    auth.state.value = signedIn
+    repository.cache(listOf(device("cached")), error = ApiError.Offline)
+    repository.gate = CompletableDeferred()
+    val viewModel = viewModel()
+
+    viewModel.devices.test {
+      assertEquals(
+        DevicesCardState(listOf(device("cached")), fetchedAt, refreshing = true),
+        expectMostRecentItem(),
+      )
+      repository.gate?.complete(Unit)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun someoneElsesCache_isNotShown() = runTest {
+    auth.state.value = signedIn
+    repository.cache(listOf(device("theirs")), owner = "person-2")
+    repository.result = ApiResult.Failure(ApiError.Offline)
+    val viewModel = viewModel()
+
+    viewModel.devices.test {
+      assertEquals(DevicesCardState(notice = Notice.Offline), expectMostRecentItem())
+    }
+  }
+
+  @Test
+  fun expiredSession_keepsShowingTheCache() = runTest {
+    auth.state.value = AuthState.SignedOut(AuthState.SignedOut.Reason.SessionExpired)
+    repository.cache(listOf(device("cached")))
+    val viewModel = viewModel()
+
+    viewModel.devices.test {
+      assertEquals(
+        DevicesCardState(listOf(device("cached")), fetchedAt, notice = Notice.SessionExpired),
+        expectMostRecentItem(),
+      )
+      repository.devices.value = nothingCached
+      assertEquals(DevicesCardState(notice = Notice.SessionExpired), awaitItem())
+    }
+    assertEquals(emptyList<String>(), repository.owners)
+  }
+
+  @Test
+  fun refreshesOncePerSignIn_andOnReload() = runTest {
+    val viewModel = viewModel()
+    viewModel.reload() // Nobody is signed in yet: nothing to refresh.
+    auth.state.value = signedIn
+    auth.state.value = AuthState.SignedIn(Account("person-1", "New name"))
+    viewModel.reload()
+    auth.state.value = AuthState.SignedIn(Account("person-2", null))
+
+    assertEquals(listOf("person-1", "person-1", "person-2"), repository.owners)
+  }
+
+  @Test
+  fun reload_whileRefreshing_doesNothing() = runTest {
+    auth.state.value = signedIn
+    repository.gate = CompletableDeferred()
+    val viewModel = viewModel()
+
+    viewModel.reload()
+    repository.gate?.complete(Unit)
+
+    assertEquals(listOf("person-1"), repository.owners)
   }
 
   @Test
   fun online_countsEnabledConnectedDevices() {
     val state =
-      DevicesCardState.Devices(
+      DevicesCardState(
         listOf(
           device("a"),
           device("b", connected = false),
@@ -74,5 +165,6 @@ class DashboardViewModelTest {
       )
 
     assertEquals(1, state.online)
+    assertEquals(0, DevicesCardState().online)
   }
 }

@@ -1,3 +1,3 @@
 plugins { alias(libs.plugins.workbench.feature) }
 
-dependencies { implementation(project(":core:network")) }
+dependencies { implementation(project(":core:data")) }

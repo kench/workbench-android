@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import java.io.File
 import java.time.Clock
 import javax.inject.Qualifier
@@ -26,6 +27,9 @@ internal interface AuthBindings {
   @Binds fun authRepository(manager: AuthManager): AuthRepository
 
   @Binds fun accessTokenProvider(manager: AuthManager): AccessTokenProvider
+
+  /** Empty until a module that keeps per-person data binds a listener. */
+  @Multibinds fun signOutListeners(): Set<SignOutListener>
 }
 
 @Module

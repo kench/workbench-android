@@ -9,15 +9,18 @@ import tv.kenley.workbench.contract.heliocontrol.models.DeviceSummary
 /** More pages than this means something is wrong; stop rather than loop. */
 private const val MAX_PAGES = 20
 
-/** The signed-in person's Helios devices, from the Control API. */
-interface DeviceRepository {
+/**
+ * The signed-in person's Helios devices, straight from the Control API. The app reads them through
+ * `:core:data`'s cache instead (LLD 2, section 8).
+ */
+interface DeviceSource {
   suspend fun devices(): ApiResult<List<HeliosDevice>>
 }
 
-internal class HeliosDeviceRepository
+internal class HeliosDeviceSource
 @Inject
 constructor(private val api: DefaultApi, @HeliosControlConfigured private val configured: Boolean) :
-  DeviceRepository {
+  DeviceSource {
   override suspend fun devices(): ApiResult<List<HeliosDevice>> {
     if (!configured) return ApiResult.Failure(ApiError.NotConfigured)
     return apiCall { allDevices() }

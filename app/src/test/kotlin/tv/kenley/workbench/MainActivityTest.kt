@@ -27,7 +27,13 @@ class MainActivityTest {
     composeTestRule
       .onNodeWithTag(navigationTestTag(TopLevelDestination.DASHBOARD))
       .assertIsSelected()
-    composeTestRule.onNodeWithText("Sign in from Settings to see your devices.").assertIsDisplayed()
+    // The card waits for the saved session and the cache, which load off the main thread.
+    composeTestRule.waitUntil {
+      composeTestRule
+        .onAllNodesWithText("Sign in from Settings to see your devices.")
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
 
     composeTestRule.onNodeWithTag(navigationTestTag(TopLevelDestination.TOOLS)).performClick()
     composeTestRule.onNodeWithText("Counter").performClick()

@@ -31,3 +31,12 @@ interface AccessTokenProvider {
    */
   suspend fun refreshAfterRejection(rejected: String): String?
 }
+
+/**
+ * Told when someone signs out, so data that belongs to them can be deleted (LLD 2, section 3.5).
+ * Bind implementations into a set with `@IntoSet`. A session that merely expires isn't a sign-out:
+ * its cached data stays visible until the next sign-in.
+ */
+fun interface SignOutListener {
+  suspend fun onSignedOut()
+}
