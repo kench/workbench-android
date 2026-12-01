@@ -3,6 +3,7 @@ package tv.kenley.workbench.feature.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -69,26 +70,27 @@ constructor(private val auth: AuthRepository, private val repository: DeviceRepo
       )
 
   init {
-    // The cache shows at once; refresh it whenever someone signs in or the screen opens.
+    // The cache shows at once; refresh it whenever someone signs in or the screen opens, unless the
+    // background refresh just did.
     viewModelScope.launch {
       auth.state
         .map { (it as? AuthState.SignedIn)?.account?.subject }
         .distinctUntilChanged()
         .filterNotNull()
-        .collect(::refresh)
+        .collect { refresh(it, DeviceRepository.FRESH_FOR) }
     }
   }
 
   fun reload() {
-    (auth.state.value as? AuthState.SignedIn)?.let { refresh(it.account.subject) }
+    (auth.state.value as? AuthState.SignedIn)?.let { refresh(it.account.subject, Duration.ZERO) }
   }
 
-  private fun refresh(owner: String) {
+  private fun refresh(owner: String, ifOlderThan: Duration) {
     if (refreshJob?.isActive == true) return
     refreshJob = viewModelScope.launch {
       refreshing.value = true
       try {
-        repository.refresh(owner)
+        repository.refresh(owner, ifOlderThan)
       } finally {
         refreshing.value = false
       }

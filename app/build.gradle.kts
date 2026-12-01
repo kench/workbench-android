@@ -26,6 +26,7 @@ android {
 }
 
 dependencies {
+  implementation(project(":core:data"))
   implementation(project(":core:datastore"))
   implementation(project(":core:tool"))
   implementation(project(":core:ui"))
@@ -36,6 +37,8 @@ dependencies {
 
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.hilt.work)
+  implementation(libs.androidx.lifecycle.process)
   implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.navigation3.ui)

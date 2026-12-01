@@ -6,7 +6,11 @@ plugins {
 
 dependencies {
   api(project(":core:network"))
+  api(libs.androidx.work.runtime)
+  implementation(libs.androidx.hilt.work)
   implementation(libs.kotlinx.coroutines.core)
+  ksp(libs.androidx.hilt.compiler)
 
   testImplementation(project(":core:testing"))
+  testImplementation(libs.androidx.work.testing)
 }

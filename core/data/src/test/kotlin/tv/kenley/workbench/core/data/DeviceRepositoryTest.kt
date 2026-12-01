@@ -5,7 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -29,8 +31,8 @@ class DeviceRepositoryTest {
       .allowMainThreadQueries()
       .build()
   private val source = FakeDeviceSource()
-  private val repository =
-    CachedDeviceRepository(database.heliosDao(), source, Clock.fixed(now, ZoneOffset.UTC))
+  private val clock = TestClock(now)
+  private val repository = CachedDeviceRepository(database.heliosDao(), source, clock)
 
   @After
   fun close() {
@@ -106,6 +108,43 @@ class DeviceRepositoryTest {
     assertEquals(Cached(emptyList<HeliosDevice>(), null, null, null), repository.devices.first())
   }
 
+  @Test
+  fun refresh_ifOlderThan_skipsARecentCache() = runTest {
+    source.result = ApiResult.Success(listOf(device("t-a")))
+    repository.refresh(PERSON)
+    clock.now = now.plus(Duration.ofSeconds(119))
+
+    assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON, Duration.ofMinutes(2)))
+
+    assertEquals(1, source.calls)
+    assertEquals(now, repository.devices.first().fetchedAt)
+  }
+
+  @Test
+  fun refresh_ifOlderThan_fetchesAnOldCache() = runTest {
+    source.result = ApiResult.Success(listOf(device("t-a")))
+    repository.refresh(PERSON)
+    clock.now = now.plus(Duration.ofMinutes(2))
+
+    repository.refresh(PERSON, Duration.ofMinutes(2))
+
+    assertEquals(2, source.calls)
+    assertEquals(clock.now, repository.devices.first().fetchedAt)
+  }
+
+  @Test
+  fun refresh_ifOlderThan_fetchesAfterAnErrorOrForSomeoneElse() = runTest {
+    val fresh = Duration.ofHours(1)
+    repository.refresh(PERSON, fresh) // Nothing cached yet.
+    repository.refresh("person-2", fresh) // PERSON's cache.
+    source.result = ApiResult.Failure(ApiError.Offline)
+    repository.refresh("person-2")
+
+    repository.refresh("person-2", fresh) // The last refresh failed.
+
+    assertEquals(4, source.calls)
+  }
+
   private companion object {
     const val PERSON = "person-1"
 
@@ -124,6 +163,15 @@ class DeviceRepositoryTest {
 
 private class FakeDeviceSource : DeviceSource {
   var result: ApiResult<List<HeliosDevice>> = ApiResult.Success(emptyList())
+  var calls = 0
 
-  override suspend fun devices(): ApiResult<List<HeliosDevice>> = result
+  override suspend fun devices(): ApiResult<List<HeliosDevice>> = result.also { calls++ }
+}
+
+private class TestClock(var now: Instant) : Clock() {
+  override fun instant(): Instant = now
+
+  override fun getZone(): ZoneId = ZoneOffset.UTC
+
+  override fun withZone(zone: ZoneId): Clock = this
 }

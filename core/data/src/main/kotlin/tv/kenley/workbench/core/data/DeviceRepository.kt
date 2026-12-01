@@ -1,6 +1,7 @@
 package tv.kenley.workbench.core.data
 
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,8 +34,16 @@ interface DeviceRepository {
   /** The cached devices, by thing name. Updates after every [refresh]. */
   val devices: Flow<Cached<List<HeliosDevice>>>
 
-  /** Fetches [owner]'s devices from the Control API into the cache. */
-  suspend fun refresh(owner: String): ApiResult<Unit>
+  /**
+   * Fetches [owner]'s devices from the Control API into the cache, unless [owner]'s cache was
+   * refreshed without error less than [ifOlderThan] ago.
+   */
+  suspend fun refresh(owner: String, ifOlderThan: Duration = Duration.ZERO): ApiResult<Unit>
+
+  companion object {
+    /** How old the cache can be before opening the app refreshes it (LLD 2, section 9). */
+    val FRESH_FOR: Duration = Duration.ofMinutes(2)
+  }
 }
 
 private const val DEVICES = "devices"
@@ -59,7 +68,19 @@ constructor(
       )
     }
 
-  override suspend fun refresh(owner: String): ApiResult<Unit> = mutex.withLock {
+  override suspend fun refresh(owner: String, ifOlderThan: Duration): ApiResult<Unit> =
+    mutex.withLock {
+      // Checked inside the lock, so a refresh that waited for another one doesn't repeat it.
+      if (isFresh(owner, ifOlderThan)) ApiResult.Success(Unit) else fetch(owner)
+    }
+
+  private suspend fun isFresh(owner: String, maxAge: Duration): Boolean {
+    val state = dao.currentSyncState(DEVICES)
+    val age = state?.fetchedAt?.let { clock.millis() - it }
+    return state?.owner == owner && state.error == null && age != null && age < maxAge.toMillis()
+  }
+
+  private suspend fun fetch(owner: String): ApiResult<Unit> =
     when (val result = source.devices()) {
       is ApiResult.Success -> {
         val state = SyncStateEntity(DEVICES, owner, clock.millis(), error = null)
@@ -80,7 +101,6 @@ constructor(
         result
       }
     }
-  }
 }
 
 /**
