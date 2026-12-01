@@ -1,8 +1,9 @@
 package tv.kenley.workbench.core.mdoc
 
 import kotlin.io.encoding.Base64
+import org.multipaz.cbor.Cbor
 import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
-import org.multipaz.mdoc.engagement.EngagementParser
+import org.multipaz.mdoc.engagement.DeviceEngagement
 
 /** What a reader needs from a wallet's QR code to start an ISO 18013-5 session over BLE. */
 data class QrEngagement(
@@ -37,7 +38,8 @@ data class QrEngagement(
       if (!qrText.startsWith(SCHEME)) return null
       val bytes =
         runCatching { base64Url.decode(qrText.removePrefix(SCHEME)) }.getOrNull() ?: return null
-      val engagement = runCatching { EngagementParser(bytes).parse() }.getOrNull() ?: return null
+      val engagement =
+        runCatching { DeviceEngagement.fromDataItem(Cbor.decode(bytes)) }.getOrNull() ?: return null
       val ble =
         engagement.connectionMethods.filterIsInstance<MdocConnectionMethodBle>().map {
           BleOption(
