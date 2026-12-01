@@ -61,6 +61,14 @@ class QualityConventionPlugin : Plugin<Project> {
                 "tv.kenley.workbench.core.auth.AppAuthOidcClient*",
                 "tv.kenley.workbench.core.auth.KeystoreAeadKt",
               )
+              // mDL spike: needs BLE, a camera, Play Services or app assets, none of which
+              // Robolectric has. The ViewModel and screen are tested with a fake MdlReader.
+              classes(
+                "tv.kenley.workbench.core.mdoc.MultipazMdlReader*",
+                "tv.kenley.workbench.core.mdoc.TrustRoots*",
+                "tv.kenley.workbench.feature.toolmdlverify.MdlVerifyRouteKt*",
+                "tv.kenley.workbench.feature.toolmdlverify.QrScannerKt*",
+              )
             }
           }
           variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }
