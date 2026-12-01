@@ -34,21 +34,23 @@ data class QrEngagement(
     private val base64Url = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
     /** Parses the `mdoc:` URI from a wallet's QR code, or returns null if it isn't one. */
-    fun parse(qrText: String): QrEngagement? {
-      if (!qrText.startsWith(SCHEME)) return null
-      val bytes =
-        runCatching { base64Url.decode(qrText.removePrefix(SCHEME)) }.getOrNull() ?: return null
-      val engagement =
-        runCatching { DeviceEngagement.fromDataItem(Cbor.decode(bytes)) }.getOrNull() ?: return null
-      val ble =
-        engagement.connectionMethods.filterIsInstance<MdocConnectionMethodBle>().map {
-          BleOption(
-            peripheralServerMode = it.supportsPeripheralServerMode,
-            centralClientMode = it.supportsCentralClientMode,
-            serviceUuid = (it.peripheralServerModeUuid ?: it.centralClientModeUuid)?.toString(),
-          )
+    fun parse(qrText: String): QrEngagement? =
+      qrText
+        .takeIf { it.startsWith(SCHEME) }
+        ?.let { runCatching { base64Url.decode(it.removePrefix(SCHEME)) }.getOrNull() }
+        ?.let { bytes ->
+          runCatching { DeviceEngagement.fromDataItem(Cbor.decode(bytes)) }
+            .getOrNull()
+            ?.let { QrEngagement(it.version, bytes, bleOptions(it)) }
         }
-      return QrEngagement(engagement.version, bytes, ble)
-    }
+
+    private fun bleOptions(engagement: DeviceEngagement): List<BleOption> =
+      engagement.connectionMethods.filterIsInstance<MdocConnectionMethodBle>().map {
+        BleOption(
+          peripheralServerMode = it.supportsPeripheralServerMode,
+          centralClientMode = it.supportsCentralClientMode,
+          serviceUuid = (it.peripheralServerModeUuid ?: it.centralClientModeUuid)?.toString(),
+        )
+      }
   }
 }
