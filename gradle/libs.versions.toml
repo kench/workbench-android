@@ -31,6 +31,7 @@ okhttp = "5.5.1"
 openapiGenerator = "7.28.0"
 room = "2.8.5"
 work = "2.12.0"
+multipaz = "0.102.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -82,6 +83,7 @@ androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidxHilt" }
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidxHilt" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "androidxLifecycle" }
+multipaz-android = { module = "org.multipaz:multipaz-android", version.ref = "multipaz" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # Build logic (convention plugins in build-logic/)

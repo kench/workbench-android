@@ -30,6 +30,7 @@ dependencies {
   implementation(project(":core:datastore"))
   implementation(project(":core:local"))
   implementation(project(":core:tool"))
+  implementation(project(":core:mdoc"))
   implementation(project(":core:ui"))
   implementation(project(":feature:dashboard"))
   implementation(project(":feature:glance"))
