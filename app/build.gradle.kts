@@ -10,6 +10,8 @@ android {
     applicationId = "tv.kenley.workbench"
     versionCode = 1
     versionName = "1.0"
+    // AppAuth's redirect activity listens on this scheme (LLD 2, section 3).
+    manifestPlaceholders["appAuthRedirectScheme"] = "tv.kenley.workbench"
   }
 
   buildTypes {
