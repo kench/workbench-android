@@ -1,6 +1,7 @@
 package tv.kenley.workbench.core.auth
 
 import android.content.Intent
+import android.util.Log
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.time.Clock
@@ -8,6 +9,7 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
+
+private const val TAG = "AuthManager"
 
 /** Refresh this long before the access token expires, so it doesn't expire in flight. */
 private val EXPIRY_MARGIN: Duration = Duration.ofMinutes(1)
@@ -71,13 +75,12 @@ constructor(
         mutableState.value = AuthState.SignedIn(account)
       } catch (expected: SignInCancelledException) {
         if (session == null) mutableState.value = AuthState.SignedOut()
-      } catch (ignored: RefreshRejectedException) {
-        signInFailed()
-      } catch (ignored: IOException) {
-        signInFailed()
-      } catch (ignored: GeneralSecurityException) {
-        signInFailed()
-      } catch (ignored: IllegalArgumentException) {
+      } catch (e: CancellationException) {
+        throw e
+      } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        // Whatever goes wrong between the redirect and the saved session (the token exchange,
+        // the ID token, the Keystore) ends in "Sign-in failed", never a crash.
+        Log.w(TAG, "Sign-in failed: ${e.describe()}")
         signInFailed()
       }
     }
@@ -198,3 +201,18 @@ constructor(
 }
 
 private data class AccessToken(val value: String, val expiresAt: Instant)
+
+/**
+ * The exception's class names and stack, without its messages: a message can quote a token or the
+ * ID token's claims, and tokens never go to the log.
+ */
+internal fun Throwable.describe(): String =
+  generateSequence(this) { it.cause }
+    .take(MAX_CAUSES)
+    .joinToString("\ncaused by ") { error ->
+      error.javaClass.name +
+        error.stackTrace.take(MAX_FRAMES).joinToString("") { "\n  at $it" }
+    }
+
+private const val MAX_CAUSES = 5
+private const val MAX_FRAMES = 8
