@@ -13,6 +13,7 @@ class IdentityConfigTest {
     assertEquals(listOf("openid", "https://helios-control.services.kenley.tv/read"), config.scopes)
     assertEquals("https://helios-control.services.kenley.tv", config.resource)
     assertTrue(config.redirectUri.startsWith("tv.kenley.workbench:/"))
+    assertTrue(config.isConfigured)
   }
 
   @Test

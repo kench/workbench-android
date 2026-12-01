@@ -9,7 +9,7 @@ data class IdentityConfig(
   val scopes: List<String>,
   val resource: String,
 ) {
-  /** False until the app client is deployed and its ID is filled in below. */
+  /** False when a build has no client ID. */
   val isConfigured: Boolean
     get() = clientId.isNotBlank()
 
@@ -17,13 +17,13 @@ data class IdentityConfig(
     private const val HELIOS_CONTROL = "https://helios-control.services.kenley.tv"
 
     /**
-     * The `workbench-android` Cognito app client. It's a public client (PKCE, no secret), so its ID
-     * isn't a secret. It stays blank until identity-provider deploys the client.
+     * The `workbench-android` Cognito app client (identity-provider's `WorkbenchAndroidClientId`
+     * output). It's a public client (PKCE, no secret), so its ID isn't a secret.
      */
     val Workbench =
       IdentityConfig(
         issuer = "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_CldV7cnq6",
-        clientId = "",
+        clientId = "go96075nok4b6i8u360agf7kt",
         redirectUri = "tv.kenley.workbench:/oauth2redirect",
         postLogoutRedirectUri = "tv.kenley.workbench:/signedout",
         scopes = listOf("openid", "$HELIOS_CONTROL/read"),
