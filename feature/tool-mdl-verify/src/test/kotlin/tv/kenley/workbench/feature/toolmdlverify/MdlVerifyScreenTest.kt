@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -77,9 +78,9 @@ class MdlVerifyScreenTest {
 
     composeTestRule.onNodeWithText("Verified, issuer trusted by Utopia IACA").assertIsDisplayed()
     composeTestRule.onNodeWithText("Issuer: CN=Utopia DS").assertIsDisplayed()
-    composeTestRule.onNodeWithText("family_name: Mustermann").assertIsDisplayed()
-    composeTestRule.onNodeWithText("age_over_21: Yes").assertIsDisplayed()
-    composeTestRule.onNodeWithText("document_number: 42").assertIsDisplayed()
+    composeTestRule.onNodeWithText("family_name: Mustermann").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText("age_over_21: Yes").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithText("document_number: 42").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithText("Verify another").performClick()
 
     assertEquals(listOf("scan"), calls)
