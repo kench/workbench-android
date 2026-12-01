@@ -27,11 +27,12 @@ android {
 
 dependencies {
   implementation(project(":core:datastore"))
-  implementation(project(":core:tool"))
   implementation(project(":core:mdoc"))
+  implementation(project(":core:tool"))
   implementation(project(":core:ui"))
   implementation(project(":feature:dashboard"))
   implementation(project(":feature:settings"))
+  implementation(project(":feature:tool-mdl-verify"))
   implementation(project(":feature:tool-sample"))
   implementation(project(":feature:tools"))
 

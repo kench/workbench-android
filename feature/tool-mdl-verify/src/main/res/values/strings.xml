@@ -1,0 +1,20 @@
+<resources>
+    <string name="tool_mdl_verify_title">Verify mDL</string>
+    <string name="tool_mdl_verify_description">Reads a mobile driver\'s license from a wallet\'s QR code over Bluetooth and checks its signatures. Spike, test wallets only.</string>
+    <string name="tool_mdl_verify_scan">Scan wallet QR code</string>
+    <string name="tool_mdl_verify_scanning">Point the camera at the wallet\'s QR code.</string>
+    <string name="tool_mdl_verify_cancel">Cancel</string>
+    <string name="tool_mdl_verify_reading">Reading over Bluetooth. Keep the phones close.</string>
+    <string name="tool_mdl_verify_again">Verify another</string>
+    <string name="tool_mdl_verify_not_mdoc">That QR code isn\'t an mDL engagement.</string>
+    <string name="tool_mdl_verify_needs_play_services">This tool needs Google Play Services to scan QR codes.</string>
+    <string name="tool_mdl_verify_needs_permissions">Camera and Nearby devices permissions are needed to verify an mDL.</string>
+    <string name="tool_mdl_verify_trusted">Verified, issuer trusted by %1$s</string>
+    <string name="tool_mdl_verify_untrusted">Signatures valid, but the issuer isn\'t in the trust list</string>
+    <string name="tool_mdl_verify_issuer">Issuer: %1$s</string>
+    <string name="tool_mdl_verify_valid_until">Valid until %1$s</string>
+    <string name="tool_mdl_verify_failed">Verification failed (%1$s)</string>
+    <string name="tool_mdl_verify_yes">Yes</string>
+    <string name="tool_mdl_verify_no">No</string>
+    <string name="tool_mdl_verify_portrait">Portrait</string>
+</resources>

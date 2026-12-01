@@ -34,16 +34,31 @@ plugins {
 rootProject.name = "Workbench"
 
 include(":app")
+
 include(":contract:helios-control")
+
 include(":core:auth")
+
 include(":core:data")
+
 include(":core:datastore")
+
 include(":core:mdoc")
+
 include(":core:network")
+
 include(":core:testing")
+
 include(":core:tool")
+
 include(":core:ui")
+
 include(":feature:dashboard")
+
 include(":feature:settings")
+
+include(":feature:tool-mdl-verify")
+
 include(":feature:tool-sample")
+
 include(":feature:tools")
