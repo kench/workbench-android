@@ -27,7 +27,7 @@ class MainActivityTest {
     composeTestRule
       .onNodeWithTag(navigationTestTag(TopLevelDestination.DASHBOARD))
       .assertIsSelected()
-    composeTestRule.onNodeWithText("Helios isn't set up in this build yet.").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Sign in from Settings to see your devices.").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag(navigationTestTag(TopLevelDestination.TOOLS)).performClick()
     composeTestRule.onNodeWithText("Counter").performClick()
