@@ -1,19 +1,92 @@
 package tv.kenley.workbench.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.auth.AuthState.SignedOut.Reason
 import tv.kenley.workbench.core.ui.WorkbenchScreen
 
-/** Settings. Theme, sign-in and glance options come in later steps. */
+/** Settings, wired to its [SettingsViewModel]. Theme and glance options come in later steps. */
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier) {
+fun SettingsRoute(
+  modifier: Modifier = Modifier,
+  viewModel: SettingsViewModel = hiltViewModel(),
+) {
+  val authState by viewModel.authState.collectAsStateWithLifecycle()
+  val signIn =
+    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+      viewModel.onSignInResult(it.data)
+    }
+  val signOut =
+    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+  LaunchedEffect(viewModel) {
+    viewModel.launches.collect { launch ->
+      when (launch) {
+        is AuthLaunch.SignIn -> signIn.launch(launch.intent)
+        is AuthLaunch.SignOut -> signOut.launch(launch.intent)
+      }
+    }
+  }
+  SettingsScreen(
+    authState = authState,
+    onSignIn = viewModel::signIn,
+    onSignOut = viewModel::signOut,
+    modifier = modifier,
+  )
+}
+
+@Composable
+fun SettingsScreen(
+  authState: AuthState,
+  onSignIn: () -> Unit,
+  onSignOut: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   WorkbenchScreen(title = stringResource(R.string.settings_title), modifier = modifier) {
-    Text(
-      text = stringResource(R.string.settings_empty),
-      style = MaterialTheme.typography.bodyLarge,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Text(
+        text = stringResource(R.string.settings_account),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Text(text = accountSummary(authState), style = MaterialTheme.typography.bodyLarge)
+      when (authState) {
+        is AuthState.SignedOut ->
+          Button(onClick = onSignIn) { Text(stringResource(R.string.settings_sign_in)) }
+        is AuthState.SignedIn ->
+          OutlinedButton(onClick = onSignOut) { Text(stringResource(R.string.settings_sign_out)) }
+        AuthState.Loading,
+        AuthState.NotConfigured -> Unit
+      }
+    }
   }
 }
+
+@Composable
+private fun accountSummary(state: AuthState): String =
+  when (state) {
+    AuthState.Loading -> stringResource(R.string.settings_account_loading)
+    AuthState.NotConfigured -> stringResource(R.string.settings_account_not_configured)
+    is AuthState.SignedOut ->
+      when (state.reason) {
+        Reason.None -> stringResource(R.string.settings_account_signed_out)
+        Reason.SignInFailed -> stringResource(R.string.settings_account_sign_in_failed)
+        Reason.SessionExpired -> stringResource(R.string.settings_account_session_expired)
+      }
+    is AuthState.SignedIn ->
+      state.account.displayName?.let { stringResource(R.string.settings_account_signed_in, it) }
+        ?: stringResource(R.string.settings_account_signed_in_unnamed)
+  }

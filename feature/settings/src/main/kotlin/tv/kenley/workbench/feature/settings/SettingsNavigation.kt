@@ -9,5 +9,5 @@ import kotlinx.serialization.Serializable
 
 /** Adds the settings screens to the app's entry provider. */
 fun EntryProviderScope<NavKey>.settingsEntries() {
-  entry<SettingsKey> { SettingsScreen() }
+  entry<SettingsKey> { SettingsRoute() }
 }

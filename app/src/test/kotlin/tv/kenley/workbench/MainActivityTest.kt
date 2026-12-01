@@ -56,7 +56,7 @@ class MainActivityTest {
       .onNodeWithTag(navigationTestTag(TopLevelDestination.SETTINGS))
       .assertIsSelected()
     composeTestRule
-      .onNodeWithText("Theme, sign-in and glance screen settings will show up here.")
+      .onNodeWithText("Sign in to see your Helios devices on the dashboard.")
       .assertIsDisplayed()
   }
 
