@@ -48,7 +48,7 @@ class AuthManagerTest {
 
   @Test
   fun startsNotConfigured_withoutAClientId() = runTest {
-    val manager = manager(identity = IdentityConfig.Workbench)
+    val manager = manager(identity = IdentityConfig.Workbench.copy(clientId = ""))
 
     assertEquals(AuthState.NotConfigured, manager.state.value)
     assertNull(manager.signInIntent())

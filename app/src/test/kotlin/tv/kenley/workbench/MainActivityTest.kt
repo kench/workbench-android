@@ -55,7 +55,9 @@ class MainActivityTest {
     composeTestRule
       .onNodeWithTag(navigationTestTag(TopLevelDestination.SETTINGS))
       .assertIsSelected()
-    composeTestRule.onNodeWithText("Sign-in isn't set up in this build yet.").assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText("Sign in to see your Helios devices on the dashboard.")
+      .assertIsDisplayed()
   }
 
   private fun pressBack() {
