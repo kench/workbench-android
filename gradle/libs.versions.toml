@@ -28,6 +28,7 @@ kotlinxSerialization = "1.9.0"
 okhttp = "5.5.1"
 openapiGenerator = "7.28.0"
 room = "2.8.5"
+multipaz = "0.102.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -68,6 +69,7 @@ okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+multipaz-android = { module = "org.multipaz:multipaz-android", version.ref = "multipaz" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # Build logic (convention plugins in build-logic/)
