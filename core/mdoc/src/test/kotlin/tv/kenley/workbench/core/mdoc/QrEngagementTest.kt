@@ -7,10 +7,11 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.multipaz.cbor.Cbor
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcCurve
 import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
-import org.multipaz.mdoc.engagement.EngagementGenerator
+import org.multipaz.mdoc.engagement.DeviceEngagement
 import org.multipaz.util.UUID
 
 class QrEngagementTest {
@@ -19,9 +20,12 @@ class QrEngagementTest {
   private suspend fun walletQr(): String {
     val key = Crypto.createEcPrivateKey(EcCurve.P256).publicKey
     val bytes =
-      EngagementGenerator(key, EngagementGenerator.ENGAGEMENT_VERSION_1_0)
-        .addConnectionMethods(listOf(MdocConnectionMethodBle(true, false, uuid, null, null, null)))
-        .generate()
+      Cbor.encode(
+        DeviceEngagement.Builder(key, "1.0")
+          .addConnectionMethod(MdocConnectionMethodBle(true, false, uuid, null, null, null))
+          .build()
+          .toDataItem()
+      )
     return "mdoc:" + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
   }
 
