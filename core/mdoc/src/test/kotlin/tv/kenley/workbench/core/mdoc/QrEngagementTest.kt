@@ -24,7 +24,7 @@ class QrEngagementTest {
         DeviceEngagement.Builder(key, "1.0")
           .addConnectionMethod(MdocConnectionMethodBle(true, false, uuid, null, null, null))
           .build()
-          .toDataItem()
+          .toDataItem(),
       )
     return "mdoc:" + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
   }
