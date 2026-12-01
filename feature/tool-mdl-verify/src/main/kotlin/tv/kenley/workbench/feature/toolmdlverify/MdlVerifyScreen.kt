@@ -50,8 +50,9 @@ fun MdlVerifyScreen(
         ScanButton(onScan)
       }
       is VerifyState.Done -> {
-        ResultView(state.result)
+        // Above the result, which scrolls and can push anything below it off screen.
         Button(onClick = onScan) { Text(stringResource(R.string.tool_mdl_verify_again)) }
+        ResultView(state.result)
       }
     }
   }
