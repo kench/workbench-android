@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,30 +16,59 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.time.Clock
 import tv.kenley.workbench.core.network.HeliosDevice
 
 /** The Helios devices card (Workbench LLD 3, section 2): who's online, at a glance. */
 @Composable
-fun DevicesCard(state: DevicesCardState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun DevicesCard(
+  state: DevicesCardState,
+  onRetry: () -> Unit,
+  modifier: Modifier = Modifier,
+  clock: Clock = Clock.systemDefaultZone(),
+) {
   Card(modifier = modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Text(stringResource(R.string.devices_title), style = MaterialTheme.typography.titleMedium)
-      when (state) {
-        DevicesCardState.Loading -> Message(R.string.devices_loading)
-        DevicesCardState.NotSignedIn -> Message(R.string.devices_not_signed_in)
-        DevicesCardState.NotConfigured -> Message(R.string.devices_not_configured)
-        is DevicesCardState.Failed -> {
-          Message(if (state.offline) R.string.devices_offline else R.string.devices_failed)
+      if (state.devices == null && state.refreshing) Message(R.string.devices_loading)
+      state.notice?.let { notice ->
+        Message(notice.text())
+        if (notice.retryable) {
           TextButton(onClick = onRetry) { Text(stringResource(R.string.devices_retry)) }
         }
-        is DevicesCardState.Devices -> DeviceList(state)
+      }
+      state.devices?.let { DeviceList(it, state.online) }
+      when {
+        state.devices != null && state.refreshing -> Message(R.string.devices_refreshing)
+        state.updatedAt != null ->
+          Text(
+            stringResource(
+              R.string.devices_updated,
+              DateUtils.getRelativeTimeSpanString(
+                state.updatedAt.toEpochMilli(),
+                clock.millis(),
+                DateUtils.MINUTE_IN_MILLIS,
+              ),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+          )
       }
     }
   }
 }
+
+@StringRes
+private fun DevicesCardState.Notice.text(): Int =
+  when (this) {
+    DevicesCardState.Notice.NotSignedIn -> R.string.devices_not_signed_in
+    DevicesCardState.Notice.SessionExpired -> R.string.devices_session_expired
+    DevicesCardState.Notice.NotConfigured -> R.string.devices_not_configured
+    DevicesCardState.Notice.Offline -> R.string.devices_offline
+    DevicesCardState.Notice.Failed -> R.string.devices_failed
+  }
 
 @Composable
 private fun Message(@StringRes text: Int) {
@@ -46,21 +76,21 @@ private fun Message(@StringRes text: Int) {
 }
 
 @Composable
-private fun DeviceList(state: DevicesCardState.Devices) {
-  if (state.devices.isEmpty()) {
+private fun DeviceList(devices: List<HeliosDevice>, online: Int) {
+  if (devices.isEmpty()) {
     Message(R.string.devices_empty)
     return
   }
   Text(
     pluralStringResource(
       R.plurals.devices_summary,
-      state.devices.size,
-      state.online,
-      state.devices.size,
+      devices.size,
+      online,
+      devices.size,
     ),
     style = MaterialTheme.typography.bodyLarge,
   )
-  for (device in state.devices) {
+  for (device in devices) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
       Column {
         Text(device.thingName, style = MaterialTheme.typography.bodyMedium)

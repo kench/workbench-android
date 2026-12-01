@@ -33,6 +33,7 @@ constructor(
   private val store: TokenStore,
   private val clock: Clock,
   @AuthScope scope: CoroutineScope,
+  private val signOutListeners: Set<@JvmSuppressWildcards SignOutListener>,
 ) : AuthRepository, AccessTokenProvider {
   private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
   override val state: StateFlow<AuthState> = mutableState.asStateFlow()
@@ -89,6 +90,7 @@ constructor(
         ensureLoaded()
         session.also { forget(AuthState.SignedOut()) }
       } ?: return null
+    signOutListeners.forEach { it.onSignedOut() }
     // Best effort: the session is gone here either way.
     try {
       client.revoke(ended.refreshToken)

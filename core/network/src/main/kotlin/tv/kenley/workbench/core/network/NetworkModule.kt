@@ -15,7 +15,7 @@ import tv.kenley.workbench.core.auth.AccessTokenProvider
 /**
  * The Control API for clients with tokens: helios-cloud's `ControlTokenApiUrl` output, without a
  * trailing slash. It isn't a secret (the console's `config.json` serves it too). While it's blank,
- * [DeviceRepository] answers [ApiError.NotConfigured].
+ * [DeviceSource] answers [ApiError.NotConfigured].
  */
 internal const val HELIOS_CONTROL_API_URL = "https://y67qx9zyp0.execute-api.us-west-2.amazonaws.com"
 
@@ -27,7 +27,7 @@ private val TIMEOUT: Duration = Duration.ofSeconds(20)
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface NetworkBindings {
-  @Binds fun deviceRepository(repository: HeliosDeviceRepository): DeviceRepository
+  @Binds fun deviceSource(source: HeliosDeviceSource): DeviceSource
 }
 
 @Module

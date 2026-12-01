@@ -11,17 +11,17 @@ import org.junit.Before
 import org.junit.Test
 import tv.kenley.workbench.contract.heliocontrol.apis.DefaultApi
 
-class DeviceRepositoryTest {
+class DeviceSourceTest {
   private val server = MockWebServer()
   private val tokens = FakeTokens()
-  private lateinit var repository: HeliosDeviceRepository
+  private lateinit var source: HeliosDeviceSource
 
   @Before
   fun start() {
     server.start()
     val client = OkHttpClient.Builder().addInterceptor(AuthInterceptor(tokens)).build()
     val api = DefaultApi(server.url("/").toString().trimEnd('/'), client)
-    repository = HeliosDeviceRepository(api, configured = true)
+    source = HeliosDeviceSource(api, configured = true)
   }
 
   @After
@@ -34,7 +34,7 @@ class DeviceRepositoryTest {
     server.enqueue(json(PAGE_1))
     server.enqueue(json(PAGE_2))
 
-    val result = repository.devices()
+    val result = source.devices()
 
     assertEquals(
       ApiResult.Success(
@@ -73,14 +73,14 @@ class DeviceRepositoryTest {
       ),
     )
 
-    val result = repository.devices() as ApiResult.Success
+    val result = source.devices() as ApiResult.Success
 
     assertEquals(HeliosDevice.Role.Unknown, result.value.single().role)
   }
 
   @Test
   fun devices_notConfigured() = runTest {
-    val unconfigured = HeliosDeviceRepository(DefaultApi("", OkHttpClient()), configured = false)
+    val unconfigured = HeliosDeviceSource(DefaultApi("", OkHttpClient()), configured = false)
 
     assertEquals(ApiResult.Failure(ApiError.NotConfigured), unconfigured.devices())
   }
@@ -89,7 +89,7 @@ class DeviceRepositoryTest {
   fun devices_notSignedIn() = runTest {
     tokens.token = null
 
-    assertEquals(ApiResult.Failure(ApiError.NotSignedIn), repository.devices())
+    assertEquals(ApiResult.Failure(ApiError.NotSignedIn), source.devices())
   }
 
   @Test
@@ -102,28 +102,28 @@ class DeviceRepositoryTest {
         .build(),
     )
 
-    assertEquals(ApiResult.Failure(ApiError.Http(429, "RateLimited")), repository.devices())
+    assertEquals(ApiResult.Failure(ApiError.Http(429, "RateLimited")), source.devices())
   }
 
   @Test
   fun devices_serverError() = runTest {
     server.enqueue(MockResponse.Builder().code(500).body("{}").build())
 
-    assertEquals(ApiResult.Failure(ApiError.Http(500, null)), repository.devices())
+    assertEquals(ApiResult.Failure(ApiError.Http(500, null)), source.devices())
   }
 
   @Test
   fun devices_badResponse() = runTest {
     server.enqueue(json("""{"devices":[{"deviceId":"d-1"}]}"""))
 
-    assertEquals(ApiResult.Failure(ApiError.BadResponse), repository.devices())
+    assertEquals(ApiResult.Failure(ApiError.BadResponse), source.devices())
   }
 
   @Test
   fun devices_offline() = runTest {
     server.close()
 
-    assertEquals(ApiResult.Failure(ApiError.Offline), repository.devices())
+    assertEquals(ApiResult.Failure(ApiError.Offline), source.devices())
   }
 
   private fun json(body: String) =

@@ -12,6 +12,7 @@ dependencies {
   compileOnly(libs.ktfmt.gradlePlugin)
   compileOnly(libs.detekt.gradlePlugin)
   compileOnly(libs.kover.gradlePlugin)
+  compileOnly(libs.room.gradlePlugin)
 }
 
 gradlePlugin {
@@ -39,6 +40,10 @@ gradlePlugin {
     register("contract") {
       id = "workbench.contract"
       implementationClass = "tv.kenley.workbench.buildlogic.ContractConventionPlugin"
+    }
+    register("room") {
+      id = "workbench.room"
+      implementationClass = "tv.kenley.workbench.buildlogic.RoomConventionPlugin"
     }
     register("quality") {
       id = "workbench.quality"

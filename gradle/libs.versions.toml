@@ -27,6 +27,7 @@ tink = "1.24.0"
 kotlinxSerialization = "1.9.0"
 okhttp = "5.5.1"
 openapiGenerator = "7.28.0"
+room = "2.8.5"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -65,6 +66,8 @@ appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # Build logic (convention plugins in build-logic/)
@@ -72,6 +75,7 @@ android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref 
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 ktfmt-gradlePlugin = { module = "com.ncorti.ktfmt.gradle:plugin", version.ref = "ktfmtPlugin" }
 detekt-gradlePlugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+room-gradlePlugin = { module = "androidx.room:room-gradle-plugin", version.ref = "room" }
 kover-gradlePlugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 
 [plugins]
@@ -85,6 +89,7 @@ ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmtPlugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openapiGenerator" }
+room = { id = "androidx.room", version.ref = "room" }
 
 # Convention plugins from build-logic/.
 workbench-android-application = { id = "workbench.android.application" }
@@ -93,3 +98,4 @@ workbench-android-compose = { id = "workbench.android.compose" }
 workbench-hilt = { id = "workbench.hilt" }
 workbench-feature = { id = "workbench.feature" }
 workbench-contract = { id = "workbench.contract" }
+workbench-room = { id = "workbench.room" }
