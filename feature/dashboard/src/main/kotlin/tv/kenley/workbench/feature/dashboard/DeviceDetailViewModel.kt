@@ -19,9 +19,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceDetailRepository
 import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.DeviceLocation
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
 
@@ -38,8 +40,16 @@ data class DeviceDetailState(
   val device: HeliosDevice? = null,
   val location: CacheView<DeviceLocation> = CacheView(),
   val uplinks: CacheView<DeviceUplinks> = CacheView(),
+  val streams: CacheView<DeviceStreams> = CacheView(),
   val refreshing: Boolean = false,
   val canRefresh: Boolean = false,
+)
+
+/** The device's cached reports, before [visibleTo] decides what may be shown. */
+private data class Reports(
+  val location: Cached<DeviceLocation?>,
+  val uplinks: Cached<DeviceUplinks?>,
+  val streams: Cached<DeviceStreams?>,
 )
 
 @HiltViewModel(assistedFactory = DeviceDetailViewModel.Factory::class)
@@ -55,18 +65,14 @@ constructor(
   private var refreshJob: Job? = null
 
   val state: StateFlow<DeviceDetailState> =
-    combine(
-        auth.state,
-        devices.devices,
-        repository.location(deviceId),
-        repository.uplinks(deviceId),
-        refreshing,
-      ) { auth, devices, location, uplinks, refreshing ->
+    combine(auth.state, devices.devices, reports(), refreshing) { auth, devices, reports, refreshing
+        ->
         DeviceDetailState(
           deviceId = deviceId,
           device = devices.visibleTo(auth, refreshing).value?.firstOrNull { it.id == deviceId },
-          location = location.visibleTo(auth, refreshing),
-          uplinks = uplinks.visibleTo(auth, refreshing),
+          location = reports.location.visibleTo(auth, refreshing),
+          uplinks = reports.uplinks.visibleTo(auth, refreshing),
+          streams = reports.streams.visibleTo(auth, refreshing),
           refreshing = auth == AuthState.Loading || (auth is AuthState.SignedIn && refreshing),
           canRefresh = auth is AuthState.SignedIn,
         )
@@ -87,6 +93,14 @@ constructor(
         .collect { refresh(it, DeviceRepository.FRESH_FOR) }
     }
   }
+
+  private fun reports() =
+    combine(
+      repository.location(deviceId),
+      repository.uplinks(deviceId),
+      repository.streams(deviceId),
+      ::Reports,
+    )
 
   fun reload() {
     (auth.state.value as? AuthState.SignedIn)?.let { refresh(it.account.subject, Duration.ZERO) }

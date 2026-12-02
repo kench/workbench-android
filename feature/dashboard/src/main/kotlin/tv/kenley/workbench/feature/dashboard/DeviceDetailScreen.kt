@@ -85,11 +85,14 @@ fun DeviceDetailScreen(
         }
       }
       // Sign-in and set-up notices are the same for both reports, so they're shown once.
-      listOf(state.location.notice, state.uplinks.notice)
+      listOf(state.location.notice, state.uplinks.notice, state.streams.notice)
         .firstOrNull { it != null && !it.retryable }
         ?.let { Message(it.text()) }
       ReportCard(R.string.location_title, state.location, state.refreshing, clock) {
         LocationReport(it, clock)
+      }
+      ReportCard(R.string.streams_title, state.streams, state.refreshing, clock) {
+        StreamsReport(it, clock)
       }
       ReportCard(R.string.uplinks_title, state.uplinks, state.refreshing, clock) {
         UplinksReport(it)
@@ -173,7 +176,7 @@ internal fun Detail(text: String) {
   Text(text, style = MaterialTheme.typography.bodySmall)
 }
 
-private fun relativeTime(time: Instant, clock: Clock): CharSequence =
+internal fun relativeTime(time: Instant, clock: Clock): CharSequence =
   DateUtils.getRelativeTimeSpanString(
     time.toEpochMilli(),
     clock.millis(),

@@ -7,6 +7,7 @@ import java.time.ZoneOffset
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceSource
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
 
@@ -14,6 +15,7 @@ class FakeDeviceSource : DeviceSource {
   var result: ApiResult<List<HeliosDevice>> = ApiResult.Success(emptyList())
   var location: ApiResult<DeviceLocation> = ApiResult.Success(sampleLocation())
   var uplinks: ApiResult<DeviceUplinks> = ApiResult.Success(DeviceUplinks(emptyList(), null))
+  var streams: ApiResult<DeviceStreams> = ApiResult.Success(DeviceStreams(emptyList()))
   var calls = 0
   val reportCalls = mutableListOf<String>()
 
@@ -25,6 +27,10 @@ class FakeDeviceSource : DeviceSource {
 
   override suspend fun uplinks(deviceId: String) = uplinks.also {
     reportCalls += "uplinks:$deviceId"
+  }
+
+  override suspend fun streams(deviceId: String) = streams.also {
+    reportCalls += "streams:$deviceId"
   }
 }
 

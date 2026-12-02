@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
 import tv.kenley.workbench.core.network.Uplink
@@ -62,13 +63,17 @@ class DeviceDetailRepositoryTest {
   }
 
   @Test
-  fun refresh_cachesBothReports() = runTest {
+  fun refresh_cachesEveryReport() = runTest {
     source.uplinks = ApiResult.Success(uplinks)
 
     assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON, DEVICE))
 
     assertEquals(Cached(sampleLocation(), PERSON, now, null), repository.location(DEVICE).first())
     assertEquals(Cached(uplinks, PERSON, now, null), repository.uplinks(DEVICE).first())
+    assertEquals(
+      Cached(DeviceStreams(emptyList()), PERSON, now, null),
+      repository.streams(DEVICE).first(),
+    )
     assertEquals(Cached(null, null, null, null), repository.location("d-other").first())
   }
 
@@ -116,9 +121,9 @@ class DeviceDetailRepositoryTest {
     repository.refresh(PERSON, DEVICE, Duration.ofMinutes(2))
     repository.refresh("person-2", "d-2", Duration.ofMinutes(2))
 
-    // The location is fresh; the uplinks failed last time; d-2 was never fetched.
+    // The location and streams are fresh; the uplinks failed last time; d-2 was never fetched.
     assertEquals(
-      listOf("location:d-2", "uplinks:$DEVICE", "uplinks:d-2"),
+      listOf("location:d-2", "streams:d-2", "uplinks:$DEVICE", "uplinks:d-2"),
       source.reportCalls.sorted(),
     )
   }

@@ -67,4 +67,41 @@
     <!-- %2$s lists the interfaces that share its public address. -->
     <string name="uplink_standby_shared">Standby in %1$s: shares a public address with %2$s</string>
     <string name="uplink_bond_other">In %1$s</string>
+    <string name="streams_title">Streams</string>
+    <string name="streams_empty">No streams set up.</string>
+    <string name="stream_not_reported">Not reported</string>
+    <string name="stream_stopped">Stopped</string>
+    <string name="stream_waiting">Waiting for input</string>
+    <string name="stream_starting">Starting</string>
+    <string name="stream_live">Live</string>
+    <string name="stream_reconnecting">Reconnecting</string>
+    <string name="stream_failed">Failed</string>
+    <string name="stream_other">Other</string>
+    <!-- %1$s is a relative time, such as "5 minutes ago". -->
+    <string name="stream_since">Since %1$s</string>
+    <string name="stream_wanted_live">Asked to go live</string>
+    <string name="stream_wanted_stopped">Asked to stop</string>
+    <!-- %1$s is a camera's selector, such as "usb:1-1.3". -->
+    <string name="stream_source_camera">Camera %1$s</string>
+    <!-- %1$s is an RTMP ingest key, such as "ingest-1". -->
+    <string name="stream_source_rtmp">RTMP %1$s</string>
+    <string name="stream_source_test">Test pattern</string>
+    <!-- %1$s is a size, such as "1280x720". -->
+    <string name="stream_source_test_size">Test pattern, %1$s</string>
+    <string name="stream_source_other">Other source</string>
+    <!-- %1$s is a profile name, %2$s a destination such as "srt://ingest.example.com:4001". -->
+    <string name="stream_route">%1$s to %2$s</string>
+    <string name="stream_bitrate">%1$d kbps</string>
+    <string name="stream_fps">%1$.2f fps</string>
+    <plurals name="stream_links">
+        <item quantity="one">%1$d link</item>
+        <item quantity="other">%1$d links</item>
+    </plurals>
+    <string name="stream_recording">Recording</string>
+    <string name="stream_recording_unavailable">Recording unavailable</string>
+    <string name="stream_recording_disk_full">Recording stopped: disk full</string>
+    <string name="stream_recording_error">Recording failed</string>
+    <string name="stream_recording_other">Recording state not known</string>
+    <!-- %1$s is the device's message. -->
+    <string name="stream_error">Last error: %1$s</string>
 </resources>
