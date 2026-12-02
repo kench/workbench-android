@@ -51,7 +51,7 @@ class SettingsScreenTest {
   @Test
   fun route_signInAndOut_openTheBrowser() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery())
+    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()
@@ -68,7 +68,7 @@ class SettingsScreenTest {
   @Test
   fun route_signInResult_completesSignIn() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery())
+    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()

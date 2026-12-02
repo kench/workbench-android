@@ -1,6 +1,8 @@
 package tv.kenley.workbench.core.local
 
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 
 /** Finds Helios boards on the current network. */
 interface BoardDiscovery {
@@ -34,4 +36,16 @@ internal class BoardTable {
   }
 
   fun current() = BoardSearch.Found(boards.values.sortedBy { it.name })
+}
+
+/** Discovery that also tells [KnownBoards] where each board is, for connecting to it. */
+internal class RememberingDiscovery(
+  private val discovery: BoardDiscovery,
+  private val known: KnownBoards,
+) : BoardDiscovery {
+  @Inject
+  constructor(nsd: NsdBoardDiscovery, known: KnownBoards) : this(nsd as BoardDiscovery, known)
+
+  override val boards: Flow<BoardSearch> =
+    discovery.boards.onEach { if (it is BoardSearch.Found) known.remember(it.boards) }
 }

@@ -49,6 +49,7 @@ fun SettingsRoute(
       if (granted) viewModel.searchAgain()
     }
   val boards by viewModel.boards.collectAsStateWithLifecycle()
+  val access by viewModel.access.collectAsStateWithLifecycle()
   LaunchedEffect(viewModel) {
     viewModel.launches.collect { launch ->
       when (launch) {
@@ -65,11 +66,14 @@ fun SettingsRoute(
         AccountAction.SignOut -> viewModel.signOut()
       }
     },
-    boards = LocalBoardsState(boards, needsPermission),
+    boards = LocalBoardsState(boards, needsPermission, access),
     onBoardsAction = { action ->
       when (action) {
         BoardsAction.AllowLocalNetwork -> askPermission.launch(LOCAL_NETWORK_PERMISSION)
         BoardsAction.SearchAgain -> viewModel.searchAgain()
+        is BoardsAction.SignIn -> viewModel.signIn(action.board, action.password)
+        is BoardsAction.Forget -> viewModel.forget(action.board)
+        is BoardsAction.Check -> viewModel.check(action.board)
       }
     },
     modifier = modifier,

@@ -1,6 +1,7 @@
 package tv.kenley.workbench.core.auth
 
 import android.content.Context
+import com.google.crypto.tink.Aead
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -18,6 +19,13 @@ import kotlinx.coroutines.SupervisorJob
 
 /** The scope [AuthManager] loads the saved session in. It lives as long as the app. */
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class AuthScope
+
+/**
+ * The app's key for secrets kept on the device: AES-256-GCM under an Android Keystore key (LLD 2,
+ * section 4). Inject it as `dagger.Lazy<Aead>`, so the Keystore is only touched when a secret is.
+ * Each use passes its own associated data.
+ */
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class AppSecrets
 
 internal const val TOKEN_FILE = "auth.bin"
 
@@ -53,10 +61,18 @@ internal object AuthModule {
 
   @Provides
   @Singleton
-  fun tokenStore(@ApplicationContext context: Context): TokenStore =
+  @AppSecrets
+  fun appSecrets(@ApplicationContext context: Context): Aead = keystoreAead(context)
+
+  @Provides
+  @Singleton
+  fun tokenStore(
+    @ApplicationContext context: Context,
+    @AppSecrets secrets: dagger.Lazy<Aead>,
+  ): TokenStore =
     EncryptedFileTokenStore(
       file = File(context.noBackupFilesDir, TOKEN_FILE),
-      aead = { keystoreAead(context) },
+      aead = secrets::get,
       ioDispatcher = Dispatchers.IO,
     )
 }

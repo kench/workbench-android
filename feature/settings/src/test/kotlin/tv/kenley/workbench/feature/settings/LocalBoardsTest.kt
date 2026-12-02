@@ -31,7 +31,7 @@ class LocalBoardsTest {
   @Test
   fun viewModel_searchesWhileWatched_andStartsOverOnRequest() = runTest {
     val discovery = FakeBoardDiscovery()
-    val viewModel = SettingsViewModel(FakeAuthRepository(), discovery)
+    val viewModel = SettingsViewModel(FakeAuthRepository(), discovery, FakeBoardSessions())
 
     viewModel.boards.test {
       assertEquals(BoardSearch.Found(emptyList()), expectMostRecentItem())
@@ -84,7 +84,7 @@ class LocalBoardsTest {
   fun route_listsTheBoardsItFinds() {
     val discovery = FakeBoardDiscovery()
     discovery.search.value = BoardSearch.Found(listOf(pocket))
-    val viewModel = SettingsViewModel(FakeAuthRepository(), discovery)
+    val viewModel = SettingsViewModel(FakeAuthRepository(), discovery, FakeBoardSessions())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("helios-pocket.local:8080").assertExists()

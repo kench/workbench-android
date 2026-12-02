@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS everywhere (HLD 9), except Helios boards' consoles on the local network, which serve plain
+  HTTP at helios-<name>.local:8080 (Helios LLD 13, section 6; the owner's choice, 2026-12-01).
+  Only .local names: a board reached by IP address stays blocked.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">local</domain>
+    </domain-config>
+</network-security-config>
