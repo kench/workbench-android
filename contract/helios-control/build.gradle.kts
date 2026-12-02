@@ -2,16 +2,30 @@
 // section 6). openapi/HeliosControl.openapi.json is the release asset of the helios-contract
 // version named in openapi/VERSION. Update both with scripts/update-helios-contract.sh.
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+import tv.kenley.workbench.buildlogic.AdaptSmithySpecTask
 
 plugins {
   alias(libs.plugins.workbench.contract)
   alias(libs.plugins.openapi.generator)
 }
 
+// Empty Smithy structures: the generator would type them as kotlin.Any, which can't be decoded.
+val emptySchemas = setOf("TestPatternInput", "Unit")
+
+// The generator can't read Smithy unions (Source, Input, ...) or empty structures as they are;
+// see AdaptSmithySpecTask.
+val adaptSpec =
+  tasks.register<AdaptSmithySpecTask>("adaptSmithySpec") {
+    spec.set(file("openapi/HeliosControl.openapi.json"))
+    emptyStructures.set(emptySchemas)
+    adapted.set(layout.buildDirectory.file("openapi/HeliosControl.adapted.json"))
+  }
+
 openApiGenerate {
   generatorName.set("kotlin")
   library.set("jvm-okhttp4")
-  inputSpec.set(file("openapi/HeliosControl.openapi.json").absolutePath)
+  inputSpec.set(adaptSpec.flatMap { it.adapted })
+  schemaMappings.set(emptySchemas.associateWith { "kotlinx.serialization.json.JsonObject" })
   packageName.set("tv.kenley.workbench.contract.heliocontrol")
   configOptions.set(
     mapOf(
