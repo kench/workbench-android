@@ -28,6 +28,8 @@ internal interface AuthBindings {
 
   @Binds fun accessTokenProvider(manager: AuthManager): AccessTokenProvider
 
+  @Binds fun diagnosticLog(log: LogcatDiagnosticLog): DiagnosticLog
+
   /** Empty until a module that keeps per-person data binds a listener. */
   @Multibinds fun signOutListeners(): Set<SignOutListener>
 }

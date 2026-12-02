@@ -17,6 +17,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 
+private const val TAG = "WorkbenchAuth"
+
 /** Refresh this long before the access token expires, so it doesn't expire in flight. */
 private val EXPIRY_MARGIN: Duration = Duration.ofMinutes(1)
 
@@ -26,6 +28,8 @@ private val EXPIRY_MARGIN: Duration = Duration.ofMinutes(1)
  */
 @Singleton
 class AuthManager
+// Each parameter is a collaborator Hilt injects; grouping them would only hide what it uses.
+@Suppress("LongParameterList")
 @Inject
 constructor(
   private val config: IdentityConfig,
@@ -34,6 +38,7 @@ constructor(
   private val clock: Clock,
   @AuthScope scope: CoroutineScope,
   private val signOutListeners: Set<@JvmSuppressWildcards SignOutListener>,
+  private val log: DiagnosticLog,
 ) : AuthRepository, AccessTokenProvider {
   private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
   override val state: StateFlow<AuthState> = mutableState.asStateFlow()
@@ -51,7 +56,8 @@ constructor(
     if (!config.isConfigured) return null
     return try {
       client.authorizationIntent()
-    } catch (ignored: IOException) {
+    } catch (e: IOException) {
+      log.warn(TAG, "Sign-in couldn't start: ${describeFailure(e)}")
       mutableState.value = AuthState.SignedOut(AuthState.SignedOut.Reason.SignInFailed)
       null
     }
@@ -72,14 +78,14 @@ constructor(
         mutableState.value = AuthState.SignedIn(account)
       } catch (expected: SignInCancelledException) {
         if (session == null) mutableState.value = AuthState.SignedOut()
-      } catch (ignored: RefreshRejectedException) {
-        signInFailed()
-      } catch (ignored: IOException) {
-        signInFailed()
-      } catch (ignored: GeneralSecurityException) {
-        signInFailed()
-      } catch (ignored: IllegalArgumentException) {
-        signInFailed()
+      } catch (e: RefreshRejectedException) {
+        signInFailed(e)
+      } catch (e: IOException) {
+        signInFailed(e)
+      } catch (e: GeneralSecurityException) {
+        signInFailed(e)
+      } catch (e: IllegalArgumentException) {
+        signInFailed(e)
       }
     }
   }
@@ -192,7 +198,8 @@ constructor(
     mutableState.value = newState
   }
 
-  private fun signInFailed() {
+  private fun signInFailed(error: Exception) {
+    log.warn(TAG, "Sign-in didn't finish: ${describeFailure(error)}")
     if (session == null) {
       mutableState.value = AuthState.SignedOut(AuthState.SignedOut.Reason.SignInFailed)
     }
