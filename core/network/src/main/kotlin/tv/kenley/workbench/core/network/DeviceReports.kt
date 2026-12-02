@@ -56,12 +56,14 @@ data class DeviceUplinks(
 )
 
 /**
- * One network interface. Public addresses are personal data, so the app doesn't ask for them; it
- * only knows which interfaces share one.
+ * One network interface.
  *
  * @property kind ethernet, wifi, cellular, virtual or other. New kinds may be added.
  * @property operState the kernel's state, for example up, down or dormant.
  * @property bonds what each running SRTLA bond does with it.
+ * @property publicAddress its public IPv4 address. Personal data (it locates the connection): show
+ *   it, but keep it out of logs.
+ * @property publicAddressError why the device couldn't check [publicAddress] last time.
  */
 @Serializable
 data class Uplink(
@@ -74,6 +76,9 @@ data class Uplink(
   val wifiSignalDbm: Int?,
   val bonds: List<Bond>,
   val sharesPublicAddressWith: List<String>,
+  // Defaults, so reports cached before these fields existed still read back.
+  val publicAddress: String? = null,
+  val publicAddressError: String? = null,
 ) {
   @Serializable
   data class Bond(val output: String, val state: State) {

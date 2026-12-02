@@ -76,6 +76,8 @@ class DeviceDetailScreenTest {
         "192.168.5.12/24, 10.0.0.2/8",
         "Bonded in bond",
         "Standby in bond: shares a public address with eth1",
+        "Public address 203.0.113.7",
+        "Public address check failed: timeout",
         "Standby in bond2",
         "In bond3",
         "wwan0 (Cellular)",
@@ -193,6 +195,8 @@ class DeviceDetailScreenTest {
               Uplink.Bond("bond3", Uplink.Bond.State.Unknown),
             ),
             listOf("eth1"),
+            publicAddress = "203.0.113.7",
+            publicAddressError = "timeout",
           ),
           Uplink(
             "wwan0",

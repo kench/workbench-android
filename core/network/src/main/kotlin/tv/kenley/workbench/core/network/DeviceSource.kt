@@ -41,10 +41,9 @@ constructor(private val api: DefaultApi, @HeliosControlConfigured private val co
     if (configured) apiCall { api.getDeviceLocation(deviceId).toLocation() }
     else ApiResult.Failure(ApiError.NotConfigured)
 
-  // Without public addresses: they're personal data the app doesn't need.
   override suspend fun uplinks(deviceId: String): ApiResult<DeviceUplinks> =
     if (configured) {
-      apiCall { api.getDeviceUplinks(deviceId, includePublicAddresses = false).toUplinks() }
+      apiCall { api.getDeviceUplinks(deviceId, includePublicAddresses = true).toUplinks() }
     } else {
       ApiResult.Failure(ApiError.NotConfigured)
     }
@@ -133,4 +132,6 @@ private fun ApiUplink.toUplink() =
         )
       },
     sharesPublicAddressWith = publicIpv4?.sharesPublicAddressWith.orEmpty(),
+    publicAddress = publicIpv4?.address,
+    publicAddressError = publicIpv4?.error,
   )

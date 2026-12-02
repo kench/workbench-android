@@ -68,7 +68,7 @@ class DeviceReportsTest {
   }
 
   @Test
-  fun uplinks_withoutPublicAddresses() = runTest {
+  fun uplinks_withPublicAddresses() = runTest {
     server.enqueue(json(UPLINKS))
 
     assertEquals(
@@ -102,6 +102,8 @@ class DeviceReportsTest {
                     Uplink.Bond("bond3", Uplink.Bond.State.Unknown),
                   ),
                 sharesPublicAddressWith = listOf("eth1"),
+                publicAddress = "203.0.113.7",
+                publicAddressError = "timeout",
               ),
             ),
           reportedAt = Instant.parse(T1),
@@ -111,7 +113,7 @@ class DeviceReportsTest {
     )
     val request = server.takeRequest().url
     assertEquals("/v1/control/devices/$DEVICE/uplinks", request.encodedPath)
-    assertEquals("false", request.queryParameter("includePublicAddresses"))
+    assertEquals("true", request.queryParameter("includePublicAddresses"))
   }
 
   @Test
@@ -133,6 +135,15 @@ class DeviceReportsTest {
     )
 
     assertEquals(ApiResult.Failure(ApiError.Http(404, "DeviceNotFound")), source.uplinks(DEVICE))
+  }
+
+  @Test
+  fun uplinkCachedBeforePublicAddresses_stillReads() {
+    val old =
+      """{"name":"eth0","kind":"ethernet","operState":"up","carrier":true,"ipv4":[],
+      "wifiSsid":null,"wifiSignalDbm":null,"bonds":[],"sharesPublicAddressWith":[]}"""
+
+    assertEquals(null, Json.decodeFromString<Uplink>(old).publicAddress)
   }
 
   @Test
@@ -183,7 +194,8 @@ class DeviceReportsTest {
       "sourceRouted":true,"carrier":true,"wifi":{"ssid":"Bench","signalDbm":-38,"frequencyMhz":5240},
       "bonding":[{"output":"bond","state":"standby","sharesPublicAddressWith":"eth1"},
       {"output":"bond2","state":"bonded"},{"output":"bond3","state":"draining"}],
-      "publicIpv4":{"sharesPublicAddressWith":["eth1"],"checkedAt":"$T1"}}],
+      "publicIpv4":{"sharesPublicAddressWith":["eth1"],"address":"203.0.113.7","checkedAt":"$T1",
+      "error":"timeout","failedAt":"$T1"}}],
       "reportedAt":"$T1"}"""
   }
 }

@@ -36,6 +36,10 @@ internal fun UplinksReport(report: DeviceUplinks) {
         )
       }
       if (uplink.ipv4.isNotEmpty()) Detail(uplink.ipv4.joinToString())
+      uplink.publicAddress?.let { Detail(stringResource(R.string.uplink_public_address, it)) }
+      uplink.publicAddressError?.let {
+        Detail(stringResource(R.string.uplink_public_address_failed, it))
+      }
       for (bond in uplink.bonds) Detail(bondText(bond, uplink.sharesPublicAddressWith))
     }
   }

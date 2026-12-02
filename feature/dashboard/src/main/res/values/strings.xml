@@ -61,6 +61,10 @@
     <!-- %1$s is the Wi-Fi network's name. -->
     <string name="uplink_wifi">Network %1$s</string>
     <string name="uplink_wifi_signal">Network %1$s, %2$d dBm</string>
+    <!-- %1$s is a public IPv4 address. -->
+    <string name="uplink_public_address">Public address %1$s</string>
+    <!-- %1$s is the device's reason, such as "timeout". -->
+    <string name="uplink_public_address_failed">Public address check failed: %1$s</string>
     <!-- %1$s is an SRTLA bond's output name, such as "bond". -->
     <string name="uplink_bonded">Bonded in %1$s</string>
     <string name="uplink_standby">Standby in %1$s</string>
