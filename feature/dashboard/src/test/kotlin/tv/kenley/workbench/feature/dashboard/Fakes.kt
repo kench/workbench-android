@@ -14,6 +14,7 @@ import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
 
@@ -83,9 +84,11 @@ class FakeDeviceRepository(var result: ApiResult<List<HeliosDevice>>) : DeviceRe
 class FakeDeviceDetailRepository(
   var location: ApiResult<DeviceLocation>,
   var uplinks: ApiResult<DeviceUplinks>,
+  var streams: ApiResult<DeviceStreams> = ApiResult.Success(DeviceStreams(emptyList())),
 ) : DeviceDetailRepository {
   val locationCache = MutableStateFlow(Cached<DeviceLocation?>(null, null, null, null))
   val uplinksCache = MutableStateFlow(Cached<DeviceUplinks?>(null, null, null, null))
+  val streamsCache = MutableStateFlow(Cached<DeviceStreams?>(null, null, null, null))
   val refreshes = mutableListOf<Triple<String, String, Duration>>()
   var gate: CompletableDeferred<Unit>? = null
   private val refreshedAt = fetchedAt
@@ -93,6 +96,8 @@ class FakeDeviceDetailRepository(
   override fun location(deviceId: String) = locationCache
 
   override fun uplinks(deviceId: String) = uplinksCache
+
+  override fun streams(deviceId: String) = streamsCache
 
   override suspend fun refresh(
     owner: String,
@@ -103,7 +108,8 @@ class FakeDeviceDetailRepository(
     gate?.await()
     locationCache.value = locationCache.value.after(location, owner)
     uplinksCache.value = uplinksCache.value.after(uplinks, owner)
-    return listOf(location, uplinks).filterIsInstance<ApiResult.Failure>().firstOrNull()
+    streamsCache.value = streamsCache.value.after(streams, owner)
+    return listOf(location, uplinks, streams).filterIsInstance<ApiResult.Failure>().firstOrNull()
       ?: ApiResult.Success(Unit)
   }
 

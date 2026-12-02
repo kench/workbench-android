@@ -145,6 +145,7 @@ class HeliosContractTest {
         "GET /v1/control/devices" to "ListDevices",
         "GET /v1/control/devices/{deviceId}/location" to "GetDeviceLocation",
         "GET /v1/control/devices/{deviceId}/uplinks" to "GetDeviceUplinks",
+        "GET /v1/control/devices/{deviceId}/streams" to "ListStreams",
       )
 
     /** The generated type of each recorded answer's body. */

@@ -15,6 +15,7 @@ import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.testing.MainDispatcherRule
 import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
@@ -44,6 +45,7 @@ class DeviceDetailViewModelTest {
           device = device("t-1"),
           location = CacheView(location, fetchedAt),
           uplinks = CacheView(uplinks, fetchedAt),
+          streams = CacheView(DeviceStreams(emptyList()), fetchedAt),
           canRefresh = true,
         ),
         expectMostRecentItem(),
@@ -100,6 +102,7 @@ class DeviceDetailViewModelTest {
           deviceId = "d-t-1",
           location = CacheView(notice = Notice.NotSignedIn),
           uplinks = CacheView(notice = Notice.NotSignedIn),
+          streams = CacheView(notice = Notice.NotSignedIn),
         ),
         expectMostRecentItem(),
       )

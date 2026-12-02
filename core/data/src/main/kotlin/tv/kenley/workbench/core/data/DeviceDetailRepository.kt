@@ -17,6 +17,7 @@ import kotlinx.serialization.json.Json
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceSource
+import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 
 /** One device's reports, from the cache first (LLD 2, section 8.3). */
@@ -25,9 +26,12 @@ interface DeviceDetailRepository {
 
   fun uplinks(deviceId: String): Flow<Cached<DeviceUplinks?>>
 
+  fun streams(deviceId: String): Flow<Cached<DeviceStreams?>>
+
   /**
-   * Fetches the device's location and uplinks into the cache, in parallel, skipping any that
-   * [owner] refreshed without error less than [ifOlderThan] ago. Returns the first failure, if any.
+   * Fetches the device's location, uplinks and streams into the cache, in parallel, skipping any
+   * that [owner] refreshed without error less than [ifOlderThan] ago. Returns the first failure, if
+   * any.
    */
   suspend fun refresh(
     owner: String,
@@ -47,6 +51,8 @@ private val LOCATION =
   ReportKind("location", DeviceLocation.serializer()) { source, id -> source.location(id) }
 private val UPLINKS =
   ReportKind("uplinks", DeviceUplinks.serializer()) { source, id -> source.uplinks(id) }
+private val STREAMS =
+  ReportKind("streams", DeviceStreams.serializer()) { source, id -> source.streams(id) }
 
 // A report written by an older version may not read back; it's then shown as missing until the
 // next refresh replaces it.
@@ -66,13 +72,15 @@ constructor(
 
   override fun uplinks(deviceId: String) = read(deviceId, UPLINKS)
 
+  override fun streams(deviceId: String) = read(deviceId, STREAMS)
+
   override suspend fun refresh(
     owner: String,
     deviceId: String,
     ifOlderThan: Duration,
   ): ApiResult<Unit> = mutex.withLock {
     val results = coroutineScope {
-      listOf(LOCATION, UPLINKS)
+      listOf(LOCATION, UPLINKS, STREAMS)
         .map { kind -> async { refresh(owner, deviceId, kind, ifOlderThan) } }
         .awaitAll()
     }

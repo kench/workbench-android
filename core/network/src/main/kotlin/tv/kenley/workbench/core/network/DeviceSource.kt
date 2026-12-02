@@ -2,6 +2,7 @@ package tv.kenley.workbench.core.network
 
 import javax.inject.Inject
 import tv.kenley.workbench.contract.heliocontrol.apis.DefaultApi
+import tv.kenley.workbench.contract.heliocontrol.models.DesiredState
 import tv.kenley.workbench.contract.heliocontrol.models.DeviceRole
 import tv.kenley.workbench.contract.heliocontrol.models.DeviceStatus
 import tv.kenley.workbench.contract.heliocontrol.models.DeviceSummary
@@ -10,6 +11,10 @@ import tv.kenley.workbench.contract.heliocontrol.models.GetDeviceUplinksResponse
 import tv.kenley.workbench.contract.heliocontrol.models.GpsFix as ApiGpsFix
 import tv.kenley.workbench.contract.heliocontrol.models.GpsFixMode
 import tv.kenley.workbench.contract.heliocontrol.models.GpsdState
+import tv.kenley.workbench.contract.heliocontrol.models.RecordingState
+import tv.kenley.workbench.contract.heliocontrol.models.Source
+import tv.kenley.workbench.contract.heliocontrol.models.StreamDescription
+import tv.kenley.workbench.contract.heliocontrol.models.StreamState
 import tv.kenley.workbench.contract.heliocontrol.models.Uplink as ApiUplink
 import tv.kenley.workbench.contract.heliocontrol.models.UplinkBondingState
 
@@ -26,6 +31,8 @@ interface DeviceSource {
   suspend fun location(deviceId: String): ApiResult<DeviceLocation>
 
   suspend fun uplinks(deviceId: String): ApiResult<DeviceUplinks>
+
+  suspend fun streams(deviceId: String): ApiResult<DeviceStreams>
 }
 
 internal class HeliosDeviceSource
@@ -42,6 +49,11 @@ constructor(private val api: DefaultApi, @HeliosControlConfigured private val co
     else ApiResult.Failure(ApiError.NotConfigured)
 
   // Without public addresses: they're personal data the app doesn't need.
+  override suspend fun streams(deviceId: String): ApiResult<DeviceStreams> =
+    if (configured)
+      apiCall { DeviceStreams(api.listStreams(deviceId).streams.map { it.toStream() }) }
+    else ApiResult.Failure(ApiError.NotConfigured)
+
   override suspend fun uplinks(deviceId: String): ApiResult<DeviceUplinks> =
     if (configured) {
       apiCall { api.getDeviceUplinks(deviceId, includePublicAddresses = false).toUplinks() }
@@ -78,6 +90,56 @@ private fun DeviceSummary.toHeliosDevice() =
     connectionChangedAt = connectionChangedAt?.toInstant(),
     heliosVersion = heliosVersion,
   )
+
+private fun StreamDescription.toStream(): HeliosStream {
+  val reported = reported
+  return HeliosStream(
+    id = streamId,
+    wantedLive = desired.state == DesiredState.LIVE,
+    state = reported?.state?.toState(),
+    since = reported?.since?.toInstant(),
+    source = (reported?.source ?: desired.source)?.toSource(),
+    profile = reported?.profile ?: desired.profile,
+    destination = (reported?.destination ?: desired.destination)?.withoutQuery(),
+    bitrateKbps = reported?.bitrateKbps?.toInt(),
+    fps = reported?.encoder?.fps?.toDouble(),
+    activeLinks = reported?.activeLinks?.toInt(),
+    lastError = reported?.lastError,
+    recording = reported?.recording?.state?.toRecording(),
+  )
+}
+
+private fun StreamState.toState() =
+  when (this) {
+    StreamState.STOPPED -> HeliosStream.State.Stopped
+    StreamState.WAITING_FOR_INPUT -> HeliosStream.State.WaitingForInput
+    StreamState.STARTING -> HeliosStream.State.Starting
+    StreamState.LIVE -> HeliosStream.State.Live
+    StreamState.RECONNECTING -> HeliosStream.State.Reconnecting
+    StreamState.FAILED -> HeliosStream.State.Failed
+    StreamState.UNKNOWN_DEFAULT_OPEN_API -> HeliosStream.State.Unknown
+  }
+
+private fun RecordingState.toRecording() =
+  when (this) {
+    RecordingState.OFF -> HeliosStream.Recording.Off
+    RecordingState.IDLE -> HeliosStream.Recording.Idle
+    RecordingState.RECORDING -> HeliosStream.Recording.Recording
+    RecordingState.UNAVAILABLE -> HeliosStream.Recording.Unavailable
+    RecordingState.DISK_FULL -> HeliosStream.Recording.DiskFull
+    RecordingState.ERROR -> HeliosStream.Recording.Error
+    RecordingState.UNKNOWN_DEFAULT_OPEN_API -> HeliosStream.Recording.Unknown
+  }
+
+/** The union's one member; one from a newer server is [StreamSource.Unknown]. */
+private fun Source.toSource(): StreamSource =
+  camera?.let { StreamSource.Camera(it.video) }
+    ?: rtmp?.let { StreamSource.Rtmp(it.key) }
+    ?: test?.let { StreamSource.Test(it.propertySize) }
+    ?: StreamSource.Unknown
+
+/** `srt://host:port?streamid=...&passphrase=...` without its query, which can hold a secret. */
+private fun String.withoutQuery() = substringBefore('?').substringBefore('#')
 
 private fun GetDeviceLocationResponseContent.toLocation() =
   DeviceLocation(
