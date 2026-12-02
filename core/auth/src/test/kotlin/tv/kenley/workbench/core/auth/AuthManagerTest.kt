@@ -14,6 +14,7 @@ import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import tv.kenley.workbench.core.auth.AuthState.SignedOut.Reason
@@ -27,6 +28,7 @@ class AuthManagerTest {
   private val saved = StoredAuth("refresh-1", "id-1", "person-1", "Kenley")
   private val signedIn = AuthState.SignedIn(Account("person-1", "Kenley"))
   private var signOuts = 0
+  private val logged = mutableListOf<String>()
 
   private fun TestScope.manager(
     store: TokenStore = InMemoryTokenStore(),
@@ -39,6 +41,7 @@ class AuthManagerTest {
         clock,
         backgroundScope,
         setOf(SignOutListener { signOuts++ }),
+        { _, message -> logged += message },
       )
       .also { runCurrent() }
 
@@ -111,6 +114,7 @@ class AuthManagerTest {
 
     assertNull(manager.signInIntent())
     assertEquals(AuthState.SignedOut(Reason.SignInFailed), manager.state.value)
+    assertEquals(listOf("Sign-in couldn't start: IOException"), logged)
   }
 
   @Test
@@ -121,6 +125,7 @@ class AuthManagerTest {
     manager.completeSignIn(null)
 
     assertEquals(AuthState.SignedOut(), manager.state.value)
+    assertEquals(emptyList<String>(), logged)
   }
 
   @Test
@@ -154,6 +159,19 @@ class AuthManagerTest {
 
       assertEquals(AuthState.SignedOut(Reason.SignInFailed), manager.state.value)
     }
+    assertEquals(
+      listOf(
+        "IOException",
+        "RefreshRejectedException",
+        "GeneralSecurityException",
+        "IOException",
+        "IOException",
+        "IllegalArgumentException",
+      ),
+      logged.map { it.removePrefix("Sign-in didn't finish: ") },
+    )
+    // Only class names: no tokens.
+    assertTrue(logged.none { "refresh-1" in it || "access-" in it || "jwt" in it })
   }
 
   @Test
