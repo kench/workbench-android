@@ -1,12 +1,14 @@
 plugins {
   alias(libs.plugins.workbench.android.library)
   alias(libs.plugins.workbench.hilt)
+  alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
   api(project(":core:auth"))
   implementation(project(":contract:helios-control"))
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.kotlinx.serialization.json)
 
   testImplementation(project(":core:testing"))
   testImplementation(libs.okhttp.mockwebserver)

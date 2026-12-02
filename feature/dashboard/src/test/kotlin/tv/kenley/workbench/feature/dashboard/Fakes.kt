@@ -9,9 +9,12 @@ import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.data.Cached
+import tv.kenley.workbench.core.data.DeviceDetailRepository
 import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
+import tv.kenley.workbench.core.network.DeviceLocation
+import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
 
 val signedIn = AuthState.SignedIn(Account("person-1", "Kenley"))
@@ -74,4 +77,41 @@ class FakeDeviceRepository(var result: ApiResult<List<HeliosDevice>>) : DeviceRe
   fun cache(devices: List<HeliosDevice>, owner: String = "person-1", error: ApiError? = null) {
     this.devices.value = Cached(devices, owner, fetchedAt, error)
   }
+}
+
+/** Reports for one device that a refresh fills with [location] and [uplinks]. */
+class FakeDeviceDetailRepository(
+  var location: ApiResult<DeviceLocation>,
+  var uplinks: ApiResult<DeviceUplinks>,
+) : DeviceDetailRepository {
+  val locationCache = MutableStateFlow(Cached<DeviceLocation?>(null, null, null, null))
+  val uplinksCache = MutableStateFlow(Cached<DeviceUplinks?>(null, null, null, null))
+  val refreshes = mutableListOf<Triple<String, String, Duration>>()
+  var gate: CompletableDeferred<Unit>? = null
+  private val refreshedAt = fetchedAt
+
+  override fun location(deviceId: String) = locationCache
+
+  override fun uplinks(deviceId: String) = uplinksCache
+
+  override suspend fun refresh(
+    owner: String,
+    deviceId: String,
+    ifOlderThan: Duration,
+  ): ApiResult<Unit> {
+    refreshes += Triple(owner, deviceId, ifOlderThan)
+    gate?.await()
+    locationCache.value = locationCache.value.after(location, owner)
+    uplinksCache.value = uplinksCache.value.after(uplinks, owner)
+    return listOf(location, uplinks).filterIsInstance<ApiResult.Failure>().firstOrNull()
+      ?: ApiResult.Success(Unit)
+  }
+
+  private fun <T> Cached<T?>.after(result: ApiResult<T>, owner: String): Cached<T?> =
+    when (result) {
+      is ApiResult.Success -> Cached(result.value, owner, refreshedAt, null)
+      is ApiResult.Failure ->
+        if (this.owner == owner) copy(lastError = result.error)
+        else Cached(null, owner, null, result.error)
+    }
 }

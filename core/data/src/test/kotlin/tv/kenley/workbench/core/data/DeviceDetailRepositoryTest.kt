@@ -1,0 +1,167 @@
+package tv.kenley.workbench.core.data
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import tv.kenley.workbench.core.network.ApiError
+import tv.kenley.workbench.core.network.ApiResult
+import tv.kenley.workbench.core.network.DeviceUplinks
+import tv.kenley.workbench.core.network.HeliosDevice
+import tv.kenley.workbench.core.network.Uplink
+
+@RunWith(AndroidJUnit4::class)
+class DeviceDetailRepositoryTest {
+  private val now = Instant.parse("2026-11-30T12:00:00Z")
+  private val database =
+    Room.inMemoryDatabaseBuilder(
+        ApplicationProvider.getApplicationContext<Context>(),
+        WorkbenchDatabase::class.java,
+      )
+      .allowMainThreadQueries()
+      .build()
+  private val source = FakeDeviceSource()
+  private val clock = TestClock(now)
+  private val repository = CachedDeviceDetailRepository(database.heliosDao(), source, clock)
+  private val uplinks =
+    DeviceUplinks(
+      listOf(
+        Uplink(
+          "wlan0",
+          "wifi",
+          "up",
+          true,
+          listOf("192.168.5.12/24"),
+          "Bench",
+          -38,
+          emptyList(),
+          emptyList(),
+        ),
+      ),
+      now,
+    )
+
+  @After
+  fun close() {
+    database.close()
+  }
+
+  @Test
+  fun startsEmpty() = runTest {
+    assertEquals(Cached(null, null, null, null), repository.location(DEVICE).first())
+    assertEquals(Cached(null, null, null, null), repository.uplinks(DEVICE).first())
+  }
+
+  @Test
+  fun refresh_cachesBothReports() = runTest {
+    source.uplinks = ApiResult.Success(uplinks)
+
+    assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON, DEVICE))
+
+    assertEquals(Cached(sampleLocation(), PERSON, now, null), repository.location(DEVICE).first())
+    assertEquals(Cached(uplinks, PERSON, now, null), repository.uplinks(DEVICE).first())
+    assertEquals(Cached(null, null, null, null), repository.location("d-other").first())
+  }
+
+  @Test
+  fun partialFailure_keepsWhatWorkedAndReportsTheError() = runTest {
+    repository.refresh(PERSON, DEVICE)
+    clock.now = now.plusSeconds(60)
+    source.location = ApiResult.Success(sampleLocation(satellites = 9))
+    source.uplinks = ApiResult.Failure(ApiError.Offline)
+
+    assertEquals(ApiResult.Failure(ApiError.Offline), repository.refresh(PERSON, DEVICE))
+
+    assertEquals(
+      Cached(sampleLocation(satellites = 9), PERSON, clock.now, null),
+      repository.location(DEVICE).first(),
+    )
+    // The earlier uplinks stay, with the error.
+    assertEquals(
+      Cached(DeviceUplinks(emptyList(), null), PERSON, now, ApiError.Offline),
+      repository.uplinks(DEVICE).first(),
+    )
+  }
+
+  @Test
+  fun failure_forSomeoneElse_dropsTheOtherPersonsReport() = runTest {
+    repository.refresh(PERSON, DEVICE)
+    source.location = ApiResult.Failure(ApiError.Http(404, "DeviceNotFound"))
+
+    repository.refresh("person-2", DEVICE)
+
+    assertEquals(
+      Cached(null, "person-2", null, ApiError.Http(404, "DeviceNotFound")),
+      repository.location(DEVICE).first(),
+    )
+  }
+
+  @Test
+  fun refresh_ifOlderThan_skipsRecentReports() = runTest {
+    repository.refresh(PERSON, DEVICE)
+    source.uplinks = ApiResult.Failure(ApiError.Offline)
+    repository.refresh(PERSON, DEVICE)
+    source.reportCalls.clear()
+    clock.now = now.plusSeconds(30)
+
+    repository.refresh(PERSON, DEVICE, Duration.ofMinutes(2))
+    repository.refresh("person-2", "d-2", Duration.ofMinutes(2))
+
+    // The location is fresh; the uplinks failed last time; d-2 was never fetched.
+    assertEquals(
+      listOf("location:d-2", "uplinks:$DEVICE", "uplinks:d-2"),
+      source.reportCalls.sorted(),
+    )
+  }
+
+  @Test
+  fun unreadableReport_showsAsMissing() = runTest {
+    database
+      .heliosDao()
+      .upsertReport(ReportEntity(DEVICE, "location", PERSON, now.toEpochMilli(), null, "{}"))
+
+    val cached = repository.location(DEVICE).first()
+
+    assertNull(cached.value)
+    assertEquals(now, cached.fetchedAt)
+  }
+
+  @Test
+  fun devicesGoneFromTheList_takeTheirReports() = runTest {
+    val devices = CachedDeviceRepository(database.heliosDao(), source, clock)
+    repository.refresh(PERSON, DEVICE)
+    repository.refresh(PERSON, "d-2")
+    source.result = ApiResult.Success(listOf(device("d-2")))
+
+    devices.refresh(PERSON)
+
+    assertNull(repository.location(DEVICE).first().owner)
+    assertEquals(PERSON, repository.location("d-2").first().owner)
+  }
+
+  @Test
+  fun signingOut_clearsTheReports() = runTest {
+    repository.refresh(PERSON, DEVICE)
+
+    ClearCacheOnSignOut(database.heliosDao()).onSignedOut()
+
+    assertEquals(Cached(null, null, null, null), repository.uplinks(DEVICE).first())
+  }
+
+  private companion object {
+    const val PERSON = "person-1"
+    const val DEVICE = "d-1"
+
+    fun device(id: String) =
+      HeliosDevice(id, "t-$id", HeliosDevice.Role.Scanner, true, true, null, null)
+  }
+}

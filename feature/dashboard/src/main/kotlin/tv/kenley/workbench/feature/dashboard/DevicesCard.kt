@@ -2,6 +2,7 @@ package tv.kenley.workbench.feature.dashboard
 
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.time.Clock
+import java.time.Instant
 import tv.kenley.workbench.core.network.HeliosDevice
 
 /** The Helios devices card (Workbench LLD 3, section 2): who's online, at a glance. */
@@ -24,6 +27,7 @@ import tv.kenley.workbench.core.network.HeliosDevice
 fun DevicesCard(
   state: DevicesCardState,
   onRetry: () -> Unit,
+  onOpenDevice: (String) -> Unit,
   modifier: Modifier = Modifier,
   clock: Clock = Clock.systemDefaultZone(),
 ) {
@@ -40,28 +44,33 @@ fun DevicesCard(
           TextButton(onClick = onRetry) { Text(stringResource(R.string.devices_retry)) }
         }
       }
-      state.devices?.let { DeviceList(it, state.online) }
+      state.devices?.let { DeviceList(it, state.online, onOpenDevice) }
       when {
         state.devices != null && state.refreshing -> Message(R.string.devices_refreshing)
-        state.updatedAt != null ->
-          Text(
-            stringResource(
-              R.string.devices_updated,
-              DateUtils.getRelativeTimeSpanString(
-                state.updatedAt.toEpochMilli(),
-                clock.millis(),
-                DateUtils.MINUTE_IN_MILLIS,
-              ),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-          )
+        state.updatedAt != null -> UpdatedAt(state.updatedAt, clock)
       }
     }
   }
 }
 
+/** "Updated 5 minutes ago". */
+@Composable
+internal fun UpdatedAt(updatedAt: Instant, clock: Clock) {
+  Text(
+    stringResource(
+      R.string.devices_updated,
+      DateUtils.getRelativeTimeSpanString(
+        updatedAt.toEpochMilli(),
+        clock.millis(),
+        DateUtils.MINUTE_IN_MILLIS,
+      ),
+    ),
+    style = MaterialTheme.typography.bodySmall,
+  )
+}
+
 @StringRes
-private fun DevicesCardState.Notice.text(): Int =
+internal fun DevicesCardState.Notice.text(): Int =
   when (this) {
     DevicesCardState.Notice.NotSignedIn -> R.string.devices_not_signed_in
     DevicesCardState.Notice.SessionExpired -> R.string.devices_session_expired
@@ -71,12 +80,12 @@ private fun DevicesCardState.Notice.text(): Int =
   }
 
 @Composable
-private fun Message(@StringRes text: Int) {
+internal fun Message(@StringRes text: Int) {
   Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
-private fun DeviceList(devices: List<HeliosDevice>, online: Int) {
+private fun DeviceList(devices: List<HeliosDevice>, online: Int, onOpen: (String) -> Unit) {
   if (devices.isEmpty()) {
     Message(R.string.devices_empty)
     return
@@ -91,19 +100,16 @@ private fun DeviceList(devices: List<HeliosDevice>, online: Int) {
     style = MaterialTheme.typography.bodyLarge,
   )
   for (device in devices) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+      modifier =
+        Modifier.fillMaxWidth()
+          .clickable(role = Role.Button, onClick = { onOpen(device.id) })
+          .padding(vertical = 4.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
       Column {
         Text(device.thingName, style = MaterialTheme.typography.bodyMedium)
-        Text(
-          stringResource(
-            when (device.role) {
-              HeliosDevice.Role.Scanner -> R.string.device_role_scanner
-              HeliosDevice.Role.Transcoder -> R.string.device_role_transcoder
-              HeliosDevice.Role.Unknown -> R.string.device_role_unknown
-            },
-          ),
-          style = MaterialTheme.typography.bodySmall,
-        )
+        Text(stringResource(device.role.text()), style = MaterialTheme.typography.bodySmall)
       }
       Text(stringResource(device.statusText()), style = MaterialTheme.typography.labelLarge)
     }
@@ -111,7 +117,15 @@ private fun DeviceList(devices: List<HeliosDevice>, online: Int) {
 }
 
 @StringRes
-private fun HeliosDevice.statusText(): Int =
+internal fun HeliosDevice.Role.text(): Int =
+  when (this) {
+    HeliosDevice.Role.Scanner -> R.string.device_role_scanner
+    HeliosDevice.Role.Transcoder -> R.string.device_role_transcoder
+    HeliosDevice.Role.Unknown -> R.string.device_role_unknown
+  }
+
+@StringRes
+internal fun HeliosDevice.statusText(): Int =
   when {
     !enabled -> R.string.device_disabled
     connected == true -> R.string.device_online

@@ -23,4 +23,48 @@
     <string name="device_role_scanner">Scanner</string>
     <string name="device_role_transcoder">Transcoder</string>
     <string name="device_role_unknown">Other</string>
+    <!-- Device detail. %1$s is the role, %2$s the status, such as "Scanner · Online". -->
+    <string name="detail_summary">%1$s · %2$s</string>
+    <string name="detail_refresh">Refresh</string>
+    <string name="detail_loading">Loading…</string>
+    <string name="location_title">Location</string>
+    <string name="location_gps_off">GPS isn\'t running on this device.</string>
+    <string name="location_no_fix">No GPS fix yet.</string>
+    <!-- %1$s is a relative time, such as "5 minutes ago". -->
+    <string name="location_fix_lost">GPS fix lost %1$s</string>
+    <string name="location_fix_2d">2D fix</string>
+    <string name="location_fix_3d">3D fix</string>
+    <string name="location_fix_other">GPS fix</string>
+    <!-- Latitude and longitude in degrees. -->
+    <string name="location_coordinates">%1$.5f, %2$.5f</string>
+    <string name="location_last_fix">Last known: %1$.5f, %2$.5f</string>
+    <string name="location_accuracy">Within about %1$d m</string>
+    <string name="location_altitude">Altitude %1$d m</string>
+    <string name="location_speed">Speed %1$.1f km/h</string>
+    <!-- %1$d satellites in use out of %2$d visible. -->
+    <plurals name="location_satellites">
+        <item quantity="one">%1$d of %2$d satellite in use</item>
+        <item quantity="other">%1$d of %2$d satellites in use</item>
+    </plurals>
+    <string name="uplinks_title">Uplinks</string>
+    <string name="uplinks_empty">No network interfaces reported.</string>
+    <!-- %1$s is the interface name, %2$s its kind, such as "wlan0 (Wi-Fi)". -->
+    <string name="uplink_name">%1$s (%2$s)</string>
+    <string name="uplink_kind_ethernet">Ethernet</string>
+    <string name="uplink_kind_wifi">Wi-Fi</string>
+    <string name="uplink_kind_cellular">Cellular</string>
+    <string name="uplink_kind_virtual">Virtual</string>
+    <string name="uplink_kind_other">Other</string>
+    <string name="uplink_up">Up</string>
+    <string name="uplink_down">Down</string>
+    <string name="uplink_dormant">Dormant</string>
+    <!-- %1$s is the Wi-Fi network's name. -->
+    <string name="uplink_wifi">Network %1$s</string>
+    <string name="uplink_wifi_signal">Network %1$s, %2$d dBm</string>
+    <!-- %1$s is an SRTLA bond's output name, such as "bond". -->
+    <string name="uplink_bonded">Bonded in %1$s</string>
+    <string name="uplink_standby">Standby in %1$s</string>
+    <!-- %2$s lists the interfaces that share its public address. -->
+    <string name="uplink_standby_shared">Standby in %1$s: shares a public address with %2$s</string>
+    <string name="uplink_bond_other">In %1$s</string>
 </resources>

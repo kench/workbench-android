@@ -105,7 +105,12 @@ class HeliosContractTest {
 
   private companion object {
     /** Every operation the app calls. Add one here when the app starts calling it. */
-    val USED_OPERATIONS = mapOf("GET /v1/control/devices" to "ListDevices")
+    val USED_OPERATIONS =
+      mapOf(
+        "GET /v1/control/devices" to "ListDevices",
+        "GET /v1/control/devices/{deviceId}/location" to "GetDeviceLocation",
+        "GET /v1/control/devices/{deviceId}/uplinks" to "GetDeviceUplinks",
+      )
 
     /**
      * Recorded answers the generated client can't decode yet. OpenAPI Generator's Kotlin client

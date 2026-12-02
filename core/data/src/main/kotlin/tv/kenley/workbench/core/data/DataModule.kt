@@ -17,6 +17,9 @@ import tv.kenley.workbench.core.auth.SignOutListener
 internal interface DataBindings {
   @Binds fun deviceRepository(repository: CachedDeviceRepository): DeviceRepository
 
+  @Binds
+  fun deviceDetailRepository(repository: CachedDeviceDetailRepository): DeviceDetailRepository
+
   @Binds @IntoSet fun clearOnSignOut(listener: ClearCacheOnSignOut): SignOutListener
 }
 
