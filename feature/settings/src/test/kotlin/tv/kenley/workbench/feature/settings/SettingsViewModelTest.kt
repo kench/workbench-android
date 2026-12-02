@@ -16,7 +16,7 @@ class SettingsViewModelTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
   private val auth = FakeAuthRepository()
-  private val viewModel = SettingsViewModel(auth)
+  private val viewModel = SettingsViewModel(auth, FakeBoardDiscovery())
 
   @Test
   fun exposesTheAuthState() {
