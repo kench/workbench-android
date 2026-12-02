@@ -7,9 +7,11 @@ import org.junit.Test
 
 class DashboardNavigationTest {
   @Test
-  fun dashboardEntries_handleTheDashboardKey() {
-    val entry = entryProvider<NavKey> { dashboardEntries() }(DashboardKey)
+  fun dashboardEntries_handleTheDashboardAndDeviceKeys() {
+    val entries = entryProvider<NavKey> { dashboardEntries(navigate = {}) }
 
-    assertEquals(DashboardKey.toString(), entry.contentKey.toString())
+    assertEquals(DashboardKey.toString(), entries(DashboardKey).contentKey.toString())
+    val detail = DeviceDetailKey("d-1")
+    assertEquals(detail.toString(), entries(detail).contentKey.toString())
   }
 }

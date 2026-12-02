@@ -4,11 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -17,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
-import tv.kenley.workbench.core.network.DeviceSource
 import tv.kenley.workbench.core.network.HeliosDevice
 
 @RunWith(AndroidJUnit4::class)
@@ -159,19 +155,4 @@ class DeviceRepositoryTest {
         heliosVersion = if (role == null) null else "0.12.0",
       )
   }
-}
-
-private class FakeDeviceSource : DeviceSource {
-  var result: ApiResult<List<HeliosDevice>> = ApiResult.Success(emptyList())
-  var calls = 0
-
-  override suspend fun devices(): ApiResult<List<HeliosDevice>> = result.also { calls++ }
-}
-
-private class TestClock(var now: Instant) : Clock() {
-  override fun instant(): Instant = now
-
-  override fun getZone(): ZoneId = ZoneOffset.UTC
-
-  override fun withZone(zone: ZoneId): Clock = this
 }

@@ -75,9 +75,8 @@ constructor(
     }
 
   private suspend fun isFresh(owner: String, maxAge: Duration): Boolean {
-    val state = dao.currentSyncState(DEVICES)
-    val age = state?.fetchedAt?.let { clock.millis() - it }
-    return state?.owner == owner && state.error == null && age != null && age < maxAge.toMillis()
+    val state = dao.currentSyncState(DEVICES) ?: return false
+    return clock.isFresh(state.owner == owner, state.fetchedAt, state.error, maxAge)
   }
 
   private suspend fun fetch(owner: String): ApiResult<Unit> =
@@ -102,6 +101,10 @@ constructor(
       }
     }
 }
+
+/** Whether data refreshed at [fetchedAt] is still good for [maxAge]. */
+internal fun Clock.isFresh(mine: Boolean, fetchedAt: Long?, error: String?, maxAge: Duration) =
+  mine && error == null && fetchedAt != null && millis() - fetchedAt < maxAge.toMillis()
 
 /**
  * Signing out deletes the cache (LLD 2, section 3.5). It needs only the database: the repository

@@ -20,7 +20,6 @@ import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceRepository
-import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.HeliosDevice
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -102,43 +101,12 @@ private fun cardState(
   auth: AuthState,
   cache: Cached<List<HeliosDevice>>,
   refreshing: Boolean,
-): DevicesCardState =
-  when (auth) {
-    AuthState.Loading -> DevicesCardState(refreshing = true)
-    AuthState.NotConfigured -> DevicesCardState(notice = DevicesCardState.Notice.NotConfigured)
-    is AuthState.SignedOut ->
-      if (auth.reason == AuthState.SignedOut.Reason.SessionExpired) {
-        // The last known list stays useful until the next sign-in (LLD 2, section 3.4).
-        DevicesCardState(
-          devices = cache.value.takeIf { cache.fetchedAt != null },
-          updatedAt = cache.fetchedAt,
-          notice = DevicesCardState.Notice.SessionExpired,
-        )
-      } else {
-        DevicesCardState(notice = DevicesCardState.Notice.NotSignedIn)
-      }
-    is AuthState.SignedIn -> {
-      val mine = cache.owner == auth.account.subject
-      val notice = cache.lastError?.takeIf { mine }?.toNotice()
-      DevicesCardState(
-        devices = cache.value.takeIf { mine && cache.fetchedAt != null },
-        updatedAt = cache.fetchedAt?.takeIf { mine },
-        refreshing = refreshing,
-        // A retry in progress replaces the old error.
-        notice = notice?.takeUnless { refreshing && it.retryable },
-      )
-    }
-  }
-
-private fun ApiError.toNotice(): DevicesCardState.Notice =
-  when (this) {
-    ApiError.NotConfigured -> DevicesCardState.Notice.NotConfigured
-    ApiError.NotSignedIn -> DevicesCardState.Notice.NotSignedIn
-    ApiError.Offline -> DevicesCardState.Notice.Offline
-    ApiError.BadResponse,
-    is ApiError.Http -> DevicesCardState.Notice.Failed
-  }
-
-/** Whether Retry can fix it. */
-internal val DevicesCardState.Notice.retryable: Boolean
-  get() = this == DevicesCardState.Notice.Offline || this == DevicesCardState.Notice.Failed
+): DevicesCardState {
+  val view = cache.visibleTo(auth, refreshing)
+  return DevicesCardState(
+    devices = view.value,
+    updatedAt = view.updatedAt,
+    refreshing = auth == AuthState.Loading || (auth is AuthState.SignedIn && refreshing),
+    notice = view.notice,
+  )
+}

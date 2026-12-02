@@ -11,11 +11,17 @@ import tv.kenley.workbench.core.ui.WorkbenchScreen
 /** The dashboard, wired to its [DashboardViewModel]. */
 @Composable
 fun DashboardRoute(
+  onOpenDevice: (String) -> Unit,
   modifier: Modifier = Modifier,
   viewModel: DashboardViewModel = hiltViewModel(),
 ) {
   val devices by viewModel.devices.collectAsStateWithLifecycle()
-  DashboardScreen(devices = devices, onRetryDevices = viewModel::reload, modifier = modifier)
+  DashboardScreen(
+    devices = devices,
+    onRetryDevices = viewModel::reload,
+    onOpenDevice = onOpenDevice,
+    modifier = modifier,
+  )
 }
 
 /** The dashboard's cards (Workbench LLD 3, section 2). */
@@ -23,9 +29,10 @@ fun DashboardRoute(
 fun DashboardScreen(
   devices: DevicesCardState,
   onRetryDevices: () -> Unit,
+  onOpenDevice: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   WorkbenchScreen(title = stringResource(R.string.dashboard_title), modifier = modifier) {
-    DevicesCard(state = devices, onRetry = onRetryDevices)
+    DevicesCard(state = devices, onRetry = onRetryDevices, onOpenDevice = onOpenDevice)
   }
 }

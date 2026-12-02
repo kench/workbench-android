@@ -9,6 +9,7 @@ dependencies {
   api(libs.androidx.work.runtime)
   implementation(libs.androidx.hilt.work)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.kotlinx.serialization.json)
   ksp(libs.androidx.hilt.compiler)
 
   testImplementation(project(":core:testing"))

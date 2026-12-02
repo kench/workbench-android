@@ -56,7 +56,7 @@ fun WorkbenchApp(tools: Set<Tool>, modifier: Modifier = Modifier) {
         ),
       entryProvider =
         entryProvider<NavKey> {
-          dashboardEntries()
+          dashboardEntries(navigate = navigation::navigate)
           toolsEntries(tools, navigation)
           settingsEntries()
         },

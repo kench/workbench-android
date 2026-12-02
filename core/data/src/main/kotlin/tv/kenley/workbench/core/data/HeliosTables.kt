@@ -35,6 +35,23 @@ internal data class SyncStateEntity(
   val error: String?,
 )
 
+/**
+ * A row of `helios_device_report`: one of a device's reports (location, uplinks), with its sync
+ * state, since there's one per device. Rows go with their device.
+ */
+@Entity(tableName = "helios_device_report", primaryKeys = ["device_id", "kind"])
+internal data class ReportEntity(
+  @ColumnInfo(name = "device_id") val deviceId: String,
+  val kind: String,
+  val owner: String,
+  /** Epoch milliseconds of the last successful refresh, or null before the first one. */
+  @ColumnInfo(name = "fetched_at") val fetchedAt: Long?,
+  /** The last refresh's [ApiError], encoded by [encode], or null if it succeeded. */
+  val error: String?,
+  /** The report as JSON, or null before the first successful refresh. */
+  val json: String?,
+)
+
 internal fun HeliosDevice.toEntity() =
   DeviceEntity(
     id = id,

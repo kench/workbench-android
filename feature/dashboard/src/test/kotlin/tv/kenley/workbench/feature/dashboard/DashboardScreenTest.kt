@@ -44,7 +44,9 @@ class DashboardScreenTest {
         DevicesCardState(emptyList(), refreshing = true) to "Updating…",
       )
     var state by mutableStateOf(DevicesCardState())
-    composeTestRule.setContent { DashboardScreen(devices = state, onRetryDevices = {}) }
+    composeTestRule.setContent {
+      DashboardScreen(devices = state, onRetryDevices = {}, onOpenDevice = {})
+    }
 
     composeTestRule.onNodeWithText("Dashboard").assertIsDisplayed()
     composeTestRule.onNodeWithText("Helios devices").assertIsDisplayed()
@@ -68,7 +70,10 @@ class DashboardScreenTest {
         updatedAt = fetchedAt,
         notice = Notice.Offline,
       )
-    composeTestRule.setContent { DevicesCard(state = devices, onRetry = {}, clock = clock) }
+    val opened = mutableListOf<String>()
+    composeTestRule.setContent {
+      DevicesCard(state = devices, onRetry = {}, onOpenDevice = { opened += it }, clock = clock)
+    }
 
     val updated =
       DateUtils.getRelativeTimeSpanString(
@@ -93,13 +98,15 @@ class DashboardScreenTest {
       // The card is taller than Robolectric's window, so check presence, not visibility.
       composeTestRule.onNodeWithText(text).assertExists()
     }
+    composeTestRule.onNodeWithText("t-offline").performClick()
+    assertEquals(listOf("d-t-offline"), opened)
   }
 
   @Test
   fun route_retriesAfterAFailure() {
     val repository = FakeDeviceRepository(ApiResult.Failure(ApiError.Offline))
     val viewModel = DashboardViewModel(FakeAuthRepository(), repository)
-    composeTestRule.setContent { DashboardRoute(viewModel = viewModel) }
+    composeTestRule.setContent { DashboardRoute(onOpenDevice = {}, viewModel = viewModel) }
 
     composeTestRule
       .onNodeWithText("Couldn't reach Helios. Check your connection.")
