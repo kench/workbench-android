@@ -41,6 +41,7 @@ class QualityConventionPlugin : Plugin<Project> {
               classes(
                 "*Hilt_*",
                 "*_HiltModules*",
+                "*.HiltWrapper_*",
                 "*_HiltComponents*",
                 "*_ComponentTreeDeps",
                 "*_GeneratedInjector",
@@ -61,6 +62,9 @@ class QualityConventionPlugin : Plugin<Project> {
                 "tv.kenley.workbench.core.auth.AppAuthOidcClient*",
                 "tv.kenley.workbench.core.auth.KeystoreAeadKt",
               )
+              // Android's DNS-SD needs a real network. Its logic (boardHostname, BoardTable) is
+              // tested on its own.
+              classes("tv.kenley.workbench.core.local.NsdBoardDiscovery*")
             }
           }
           variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }

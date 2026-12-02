@@ -40,7 +40,7 @@ class SettingsScreenTest {
         AuthState.SignedIn(Account("person-1", null)) to "Signed in",
       )
     var state by mutableStateOf<AuthState>(AuthState.Loading)
-    composeTestRule.setContent { SettingsScreen(state, onSignIn = {}, onSignOut = {}) }
+    composeTestRule.setContent { SettingsScreen(state, onAccountAction = {}) }
 
     for ((authState, text) in states) {
       state = authState
@@ -51,7 +51,7 @@ class SettingsScreenTest {
   @Test
   fun route_signInAndOut_openTheBrowser() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth)
+    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()
@@ -68,7 +68,7 @@ class SettingsScreenTest {
   @Test
   fun route_signInResult_completesSignIn() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth)
+    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()

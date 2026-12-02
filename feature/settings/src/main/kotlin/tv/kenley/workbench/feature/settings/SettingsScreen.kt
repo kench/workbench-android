@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -11,13 +13,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.auth.AuthState.SignedOut.Reason
+import tv.kenley.workbench.core.local.LOCAL_NETWORK_PERMISSION
+import tv.kenley.workbench.core.local.needsLocalNetworkPermission
 import tv.kenley.workbench.core.ui.WorkbenchScreen
 
 /** Settings, wired to its [SettingsViewModel]. Theme and glance options come in later steps. */
@@ -33,6 +41,14 @@ fun SettingsRoute(
     }
   val signOut =
     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+  val context = LocalContext.current
+  var needsPermission by remember { mutableStateOf(needsLocalNetworkPermission(context)) }
+  val askPermission =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      needsPermission = !granted
+      if (granted) viewModel.searchAgain()
+    }
+  val boards by viewModel.boards.collectAsStateWithLifecycle()
   LaunchedEffect(viewModel) {
     viewModel.launches.collect { launch ->
       when (launch) {
@@ -43,21 +59,42 @@ fun SettingsRoute(
   }
   SettingsScreen(
     authState = authState,
-    onSignIn = viewModel::signIn,
-    onSignOut = viewModel::signOut,
+    onAccountAction = { action ->
+      when (action) {
+        AccountAction.SignIn -> viewModel.signIn()
+        AccountAction.SignOut -> viewModel.signOut()
+      }
+    },
+    boards = LocalBoardsState(boards, needsPermission),
+    onBoardsAction = { action ->
+      when (action) {
+        BoardsAction.AllowLocalNetwork -> askPermission.launch(LOCAL_NETWORK_PERMISSION)
+        BoardsAction.SearchAgain -> viewModel.searchAgain()
+      }
+    },
     modifier = modifier,
   )
+}
+
+/** What the person asked of the account section. */
+enum class AccountAction {
+  SignIn,
+  SignOut,
 }
 
 @Composable
 fun SettingsScreen(
   authState: AuthState,
-  onSignIn: () -> Unit,
-  onSignOut: () -> Unit,
+  onAccountAction: (AccountAction) -> Unit,
   modifier: Modifier = Modifier,
+  boards: LocalBoardsState = LocalBoardsState(),
+  onBoardsAction: (BoardsAction) -> Unit = {},
 ) {
   WorkbenchScreen(title = stringResource(R.string.settings_title), modifier = modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+      modifier = Modifier.verticalScroll(rememberScrollState()),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
       Text(
         text = stringResource(R.string.settings_account),
         style = MaterialTheme.typography.titleMedium,
@@ -65,12 +102,17 @@ fun SettingsScreen(
       Text(text = accountSummary(authState), style = MaterialTheme.typography.bodyLarge)
       when (authState) {
         is AuthState.SignedOut ->
-          Button(onClick = onSignIn) { Text(stringResource(R.string.settings_sign_in)) }
+          Button(onClick = { onAccountAction(AccountAction.SignIn) }) {
+            Text(stringResource(R.string.settings_sign_in))
+          }
         is AuthState.SignedIn ->
-          OutlinedButton(onClick = onSignOut) { Text(stringResource(R.string.settings_sign_out)) }
+          OutlinedButton(onClick = { onAccountAction(AccountAction.SignOut) }) {
+            Text(stringResource(R.string.settings_sign_out))
+          }
         AuthState.Loading,
         AuthState.NotConfigured -> Unit
       }
+      LocalBoardsSection(boards, onBoardsAction)
     }
   }
 }
