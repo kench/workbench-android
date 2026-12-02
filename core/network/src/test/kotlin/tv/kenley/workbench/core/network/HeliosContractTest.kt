@@ -73,11 +73,46 @@ class HeliosContractTest {
     }
     assertTrue("No recorded 200 answers decoded", decoded > 0)
     assertEquals(
-      "Recorded answers the generated client can't read: $failing",
-      KNOWN_FAILING,
-      failing.keys,
+      "Recorded answers the generated client can't read",
+      emptyMap<String, String?>(),
+      failing,
     )
   }
+
+  @Test
+  fun unions_setOnlyTheMemberTheAnswerSent() {
+    val inputs =
+      json.decodeFromJsonElement(ListInputsResponseContent.serializer(), body("list-inputs")).inputs
+
+    // camera, audio, rtmp, rtmp, test: one member each, the empty test structure included.
+    assertEquals(
+      listOf("camera", "audio", "rtmp", "rtmp", "test"),
+      inputs.map { input ->
+        listOfNotNull(
+            input.camera?.let { "camera" },
+            input.audio?.let { "audio" },
+            input.rtmp?.let { "rtmp" },
+            input.test?.let { "test" },
+          )
+          .single()
+      },
+    )
+    val source =
+      json
+        .decodeFromJsonElement(GetStreamResponseContent.serializer(), body("get-stream-pocket"))
+        .stream
+        .reported
+        ?.source
+    assertEquals("ingest-1", source?.rtmp?.key)
+    assertEquals(null, source?.camera)
+  }
+
+  private fun body(name: String) =
+    recordedCases()
+      .single { it.getValue("name").jsonPrimitive.content == name }
+      .getValue("response")
+      .jsonObject
+      .getValue("body")
 
   @Test
   fun recordedErrors_areDeclaredInTheContract() {
@@ -110,22 +145,6 @@ class HeliosContractTest {
         "GET /v1/control/devices" to "ListDevices",
         "GET /v1/control/devices/{deviceId}/location" to "GetDeviceLocation",
         "GET /v1/control/devices/{deviceId}/uplinks" to "GetDeviceUplinks",
-      )
-
-    /**
-     * Recorded answers the generated client can't decode yet. OpenAPI Generator's Kotlin client
-     * turns each Smithy union (a `oneOf`, such as `Source` and `Input`) into one class whose
-     * members are all required, so any real union value fails. The app doesn't read these
-     * operations yet; fix the generation before it does. When a case starts decoding, this test
-     * fails until it's removed from the set.
-     */
-    val KNOWN_FAILING =
-      setOf(
-        "list-streams",
-        "list-streams-recording",
-        "get-stream-pocket",
-        "get-stream-backpack",
-        "list-inputs",
       )
 
     /** The generated type of each recorded answer's body. */
