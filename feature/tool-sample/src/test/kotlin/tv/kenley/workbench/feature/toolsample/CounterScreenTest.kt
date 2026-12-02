@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import tv.kenley.workbench.core.testing.BACKGROUND_WORK_TIMEOUT_MILLIS
 import tv.kenley.workbench.core.testing.MainDispatcherRule
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,7 +66,7 @@ class CounterScreenTest {
 
   // DataStore writes finish off the main thread, so wait for the count to arrive.
   private fun waitForText(text: String) {
-    composeTestRule.waitUntil {
+    composeTestRule.waitUntil(BACKGROUND_WORK_TIMEOUT_MILLIS) {
       composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
   }
