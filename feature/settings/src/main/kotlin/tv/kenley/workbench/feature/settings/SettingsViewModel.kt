@@ -11,14 +11,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.local.BoardAccess
 import tv.kenley.workbench.core.local.BoardDiscovery
 import tv.kenley.workbench.core.local.BoardSearch
+import tv.kenley.workbench.core.local.BoardSessions
+import tv.kenley.workbench.core.local.LocalBoard
 
 /** A browser tab the screen should open for the identity provider. */
 sealed interface AuthLaunch {
@@ -36,7 +42,11 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 @HiltViewModel
 class SettingsViewModel
 @Inject
-constructor(private val auth: AuthRepository, discovery: BoardDiscovery) : ViewModel() {
+constructor(
+  private val auth: AuthRepository,
+  discovery: BoardDiscovery,
+  private val sessions: BoardSessions,
+) : ViewModel() {
   val authState: StateFlow<AuthState> = auth.state
 
   private val searches = MutableStateFlow(0)
@@ -48,7 +58,39 @@ constructor(private val auth: AuthRepository, discovery: BoardDiscovery) : ViewM
   val boards: StateFlow<BoardSearch?> =
     searches
       .flatMapLatest { discovery.boards }
+      .onEach { search -> if (search is BoardSearch.Found) search.boards.forEach(::checkOnce) }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+  private val mutableAccess = MutableStateFlow<Map<String, BoardAccess>>(emptyMap())
+
+  /** Where this phone stands with each board, by name; a board not in it is being checked. */
+  val access: StateFlow<Map<String, BoardAccess>> = mutableAccess.asStateFlow()
+
+  private val checked = mutableSetOf<String>()
+
+  /** Checks each board once while the screen lives, signing in with a saved password. */
+  private fun checkOnce(board: LocalBoard) {
+    if (checked.add(board.name)) check(board)
+  }
+
+  fun check(board: LocalBoard) = update(board) { sessions.check(board) }
+
+  fun signIn(board: LocalBoard, password: String) =
+    update(board) { sessions.signIn(board, password) }
+
+  fun forget(board: LocalBoard) =
+    update(board) {
+      sessions.forget(board)
+      BoardAccess.NoPassword
+    }
+
+  private fun update(board: LocalBoard, action: suspend () -> BoardAccess) {
+    mutableAccess.update { it - board.name }
+    viewModelScope.launch {
+      val result = action()
+      mutableAccess.update { it + (board.name to result) }
+    }
+  }
 
   /** Starts the search over, for example after the local network permission is granted. */
   fun searchAgain() {

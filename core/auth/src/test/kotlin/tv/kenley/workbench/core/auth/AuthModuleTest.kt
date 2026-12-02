@@ -19,6 +19,6 @@ class AuthModuleTest {
     assertTrue(AuthModule.clock().instant().epochSecond > 0)
     AuthModule.authScope().cancel()
     assertTrue(AuthModule.oidcClient(context, IdentityConfig.Workbench) is AppAuthOidcClient)
-    assertTrue(AuthModule.tokenStore(context) is EncryptedFileTokenStore)
+    assertTrue(AuthModule.tokenStore(context) { error("not used") } is EncryptedFileTokenStore)
   }
 }

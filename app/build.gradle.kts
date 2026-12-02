@@ -28,6 +28,7 @@ android {
 dependencies {
   implementation(project(":core:data"))
   implementation(project(":core:datastore"))
+  implementation(project(":core:local"))
   implementation(project(":core:tool"))
   implementation(project(":core:ui"))
   implementation(project(":feature:dashboard"))
