@@ -1,6 +1,7 @@
 package tv.kenley.workbench.feature.dashboard
 
 import android.content.Intent
+import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,10 +53,12 @@ val nothingCached = Cached(emptyList<HeliosDevice>(), null, null, null)
 class FakeDeviceRepository(var result: ApiResult<List<HeliosDevice>>) : DeviceRepository {
   override val devices = MutableStateFlow(nothingCached)
   val owners = mutableListOf<String>()
+  val maxAges = mutableListOf<Duration>()
   var gate: CompletableDeferred<Unit>? = null
 
-  override suspend fun refresh(owner: String): ApiResult<Unit> {
+  override suspend fun refresh(owner: String, ifOlderThan: Duration): ApiResult<Unit> {
     owners += owner
+    maxAges += ifOlderThan
     gate?.await()
     val current = devices.value
     devices.value =

@@ -1,6 +1,7 @@
 package tv.kenley.workbench.feature.dashboard
 
 import app.cash.turbine.test
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -8,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.testing.MainDispatcherRule
@@ -138,6 +140,9 @@ class DashboardViewModelTest {
     auth.state.value = AuthState.SignedIn(Account("person-2", null))
 
     assertEquals(listOf("person-1", "person-1", "person-2"), repository.owners)
+    // Signing in skips a cache the background refresh just filled; Retry always fetches.
+    val fresh = DeviceRepository.FRESH_FOR
+    assertEquals(listOf(fresh, Duration.ZERO, fresh), repository.maxAges)
   }
 
   @Test
