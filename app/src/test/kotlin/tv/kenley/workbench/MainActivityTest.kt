@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import tv.kenley.workbench.core.testing.BACKGROUND_WORK_TIMEOUT_MILLIS
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -28,7 +29,7 @@ class MainActivityTest {
       .onNodeWithTag(navigationTestTag(TopLevelDestination.DASHBOARD))
       .assertIsSelected()
     // The card waits for the saved session and the cache, which load off the main thread.
-    composeTestRule.waitUntil {
+    composeTestRule.waitUntil(BACKGROUND_WORK_TIMEOUT_MILLIS) {
       composeTestRule
         .onAllNodesWithText("Sign in from Settings to see your devices.")
         .fetchSemanticsNodes()
@@ -38,7 +39,8 @@ class MainActivityTest {
     composeTestRule.onNodeWithTag(navigationTestTag(TopLevelDestination.TOOLS)).performClick()
     composeTestRule.onNodeWithText("Counter").performClick()
     composeTestRule.onNodeWithText("Add one").performClick()
-    composeTestRule.waitUntil {
+    // The count is saved and read back through DataStore, off the main thread.
+    composeTestRule.waitUntil(BACKGROUND_WORK_TIMEOUT_MILLIS) {
       composeTestRule.onAllNodesWithText("1").fetchSemanticsNodes().isNotEmpty()
     }
 
