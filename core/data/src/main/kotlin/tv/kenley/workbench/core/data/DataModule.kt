@@ -9,6 +9,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dagger.multibindings.Multibinds
 import javax.inject.Singleton
 import tv.kenley.workbench.core.auth.SignOutListener
 
@@ -21,6 +22,8 @@ internal interface DataBindings {
   fun deviceDetailRepository(repository: CachedDeviceDetailRepository): DeviceDetailRepository
 
   @Binds @IntoSet fun clearOnSignOut(listener: ClearCacheOnSignOut): SignOutListener
+
+  @Multibinds fun cacheListeners(): Set<CacheListener>
 }
 
 @Module

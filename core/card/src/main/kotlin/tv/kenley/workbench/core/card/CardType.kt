@@ -1,5 +1,6 @@
 package tv.kenley.workbench.core.card
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import java.time.Instant
@@ -102,6 +103,12 @@ interface CardType<T> {
 
   /** What to say about [notice]. Override to name the service. */
   @StringRes fun noticeText(notice: CardNotice): Int = notice.defaultText()
+
+  /**
+   * [data] as a few short lines of text for a home screen widget at [size] (small or medium), in
+   * [resources]' language. Widgets draw text only, so cards needn't know Jetpack Glance.
+   */
+  fun widgetLines(data: T, size: CardSize, resources: Resources): List<String> = emptyList()
 
   /** The card's body for [data] at [size]. A pure function of its arguments. */
   @Composable fun Content(data: T, size: CardSize, onAction: (CardAction) -> Unit)

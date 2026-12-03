@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_card_name">Workbench card</string>
+    <string name="widget_card_description">Any card from your Workbench dashboard.</string>
+    <string name="widget_overview_name">Helios overview</string>
+    <string name="widget_overview_description">How many of your Helios devices are online.</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_pick">Touch and hold to pick a card.</string>
+    <string name="widget_gone">This card isn\'t in Workbench any more.</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_pick_title">Pick a card</string>
+    <string name="widget_pick_none">No cards to show yet. Sign in to Workbench first.</string>
+</resources>

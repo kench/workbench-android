@@ -55,6 +55,7 @@ constructor(
   private val dao: HeliosDao,
   private val source: DeviceSource,
   private val clock: Clock,
+  private val changes: CacheChanges,
 ) : DeviceRepository {
   private val mutex = Mutex()
 
@@ -71,7 +72,8 @@ constructor(
   override suspend fun refresh(owner: String, ifOlderThan: Duration): ApiResult<Unit> =
     mutex.withLock {
       // Checked inside the lock, so a refresh that waited for another one doesn't repeat it.
-      if (isFresh(owner, ifOlderThan)) ApiResult.Success(Unit) else fetch(owner)
+      if (isFresh(owner, ifOlderThan)) ApiResult.Success(Unit)
+      else fetch(owner).also { changes.changed() }
     }
 
   private suspend fun isFresh(owner: String, maxAge: Duration): Boolean {
@@ -110,7 +112,11 @@ internal fun Clock.isFresh(mine: Boolean, fetchedAt: Long?, error: String?, maxA
  * Signing out deletes the cache (LLD 2, section 3.5). It needs only the database: the repository
  * reaches the API client, which needs the auth manager that calls this.
  */
-internal class ClearCacheOnSignOut @Inject constructor(private val dao: HeliosDao) :
-  SignOutListener {
-  override suspend fun onSignedOut() = dao.clear()
+internal class ClearCacheOnSignOut
+@Inject
+constructor(private val dao: HeliosDao, private val changes: CacheChanges) : SignOutListener {
+  override suspend fun onSignedOut() {
+    dao.clear()
+    changes.changed()
+  }
 }

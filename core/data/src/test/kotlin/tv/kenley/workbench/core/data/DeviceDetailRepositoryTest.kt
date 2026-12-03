@@ -34,9 +34,17 @@ class DeviceDetailRepositoryTest {
   private val source = FakeDeviceSource()
   private val clock = TestClock(now)
   private val boards = FakeBoardLinks()
+  private val listener = CountingCacheListener()
   private val cloudStreams = FakeStreamControl()
   private val repository =
-    CachedDeviceDetailRepository(database.heliosDao(), source, cloudStreams, boards, clock)
+    CachedDeviceDetailRepository(
+      database.heliosDao(),
+      source,
+      cloudStreams,
+      boards,
+      clock,
+      CacheChanges(setOf(listener)),
+    )
   private val uplinks =
     DeviceUplinks(
       listOf(
@@ -79,6 +87,7 @@ class DeviceDetailRepositoryTest {
       repository.streams(DEVICE).first(),
     )
     assertEquals(Cached(null, null, null, null), repository.location("d-other").first())
+    assertEquals(1, listener.changes)
   }
 
   @Test
@@ -115,6 +124,7 @@ class DeviceDetailRepositoryTest {
     assertEquals(ApiResult.Success(Unit), repository.changeStream(PERSON, DEVICE, "main", true))
 
     assertEquals(listOf("start:d-1/main"), board.calls)
+    assertEquals(1, listener.changes)
     assertEquals(emptyList<String>(), cloudStreams.calls)
     assertEquals(listOf("streams:d-1"), source.reportCalls)
     assertEquals(now, repository.streams(DEVICE).first().fetchedAt)
@@ -225,7 +235,8 @@ class DeviceDetailRepositoryTest {
 
   @Test
   fun devicesGoneFromTheList_takeTheirReports() = runTest {
-    val devices = CachedDeviceRepository(database.heliosDao(), source, clock)
+    val devices =
+      CachedDeviceRepository(database.heliosDao(), source, clock, CacheChanges(emptySet()))
     repository.refresh(PERSON, DEVICE)
     repository.refresh(PERSON, "d-2")
     source.result = ApiResult.Success(listOf(device("d-2")))
@@ -240,9 +251,10 @@ class DeviceDetailRepositoryTest {
   fun signingOut_clearsTheReports() = runTest {
     repository.refresh(PERSON, DEVICE)
 
-    ClearCacheOnSignOut(database.heliosDao()).onSignedOut()
+    ClearCacheOnSignOut(database.heliosDao(), CacheChanges(setOf(listener))).onSignedOut()
 
     assertEquals(Cached(null, null, null, null), repository.uplinks(DEVICE).first())
+    assertEquals(2, listener.changes)
   }
 
   private companion object {

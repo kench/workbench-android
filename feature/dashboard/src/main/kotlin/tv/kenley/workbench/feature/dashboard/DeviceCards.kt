@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -165,6 +166,21 @@ constructor(
     if (instance.size == CardSize.Large) detail.refresh(owner, instance.deviceId, maxAge(force))
   }
 
+  override fun widgetLines(
+    data: ForDevice<DeviceStatus>,
+    size: CardSize,
+    resources: Resources,
+  ): List<String> {
+    val device = data.value.device ?: return listOf(resources.getString(R.string.device_card_gone))
+    return listOf(
+      resources.getString(
+        R.string.detail_summary,
+        resources.getString(device.role.text()),
+        resources.getString(device.statusText()),
+      ),
+    )
+  }
+
   @Composable
   override fun Body(value: DeviceStatus, size: CardSize) {
     val device = value.device
@@ -212,6 +228,24 @@ constructor(
   override fun state(instance: CardInstance) =
     reportState(instance, detail.location(instance.deviceId))
 
+  override fun widgetLines(data: ForDevice<DeviceLocation>, size: CardSize, resources: Resources) =
+    listOf(
+      data.value.fix?.let { fix ->
+        val mode = resources.getString(fix.mode.text())
+        val latitude = fix.latitude
+        val longitude = fix.longitude
+        if (latitude == null || longitude == null) {
+          mode
+        } else {
+          resources.getString(
+            R.string.detail_summary,
+            mode,
+            resources.getString(R.string.location_coordinates, latitude, longitude),
+          )
+        }
+      } ?: resources.getString(R.string.location_no_fix),
+    )
+
   @Composable
   override fun Body(value: DeviceLocation, size: CardSize) {
     LocationReport(value, clock)
@@ -234,6 +268,13 @@ constructor(
   override fun state(instance: CardInstance) =
     reportState(instance, detail.uplinks(instance.deviceId))
 
+  override fun widgetLines(data: ForDevice<DeviceUplinks>, size: CardSize, resources: Resources) =
+    data.value.uplinks
+      .ifEmpty { null }
+      ?.map {
+        resources.getString(R.string.detail_summary, it.name, it.operState)
+      } ?: listOf(resources.getString(R.string.uplinks_empty))
+
   @Composable
   override fun Body(value: DeviceUplinks, size: CardSize) {
     UplinksReport(value)
@@ -255,6 +296,32 @@ constructor(
 
   override fun state(instance: CardInstance) =
     reportState(instance, detail.streams(instance.deviceId))
+
+  override fun widgetLines(
+    data: ForDevice<DeviceStreams>,
+    size: CardSize,
+    resources: Resources,
+  ): List<String> {
+    val streams = data.value.streams
+    if (streams.isEmpty()) return listOf(resources.getString(R.string.streams_empty))
+    val live = streams.count { it.state == HeliosStream.State.Live }
+    val summary =
+      resources.getQuantityString(
+        R.plurals.device_card_streams_live,
+        streams.size,
+        live,
+        streams.size,
+      )
+    val each =
+      if (size == CardSize.Small) {
+        emptyList()
+      } else {
+        streams.map {
+          resources.getString(R.string.detail_summary, it.id, resources.getString(it.stateText()))
+        }
+      }
+    return listOf(summary) + each
+  }
 
   @Composable
   override fun Body(value: DeviceStreams, size: CardSize) {

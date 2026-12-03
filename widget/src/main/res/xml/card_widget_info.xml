@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Any one dashboard card: 2 x 2 at first, from 2 x 1 to 4 x 3 (LLD 3, section 6.1). No update
+     period: the refresh work redraws it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="tv.kenley.workbench.widget.CardWidgetConfigureActivity"
+    android:description="@string/widget_card_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:maxResizeHeight="270dp"
+    android:maxResizeWidth="350dp"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

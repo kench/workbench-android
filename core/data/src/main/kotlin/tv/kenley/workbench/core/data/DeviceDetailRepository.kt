@@ -93,6 +93,7 @@ constructor(
   private val streams: StreamControl,
   private val boards: BoardLinks,
   private val clock: Clock,
+  private val changes: CacheChanges,
 ) : DeviceDetailRepository {
   private val mutex = Mutex()
 
@@ -115,6 +116,7 @@ constructor(
         .map { kind -> async { refresh(owner, deviceId, kind, ifOlderThan) } }
         .awaitAll()
     }
+    changes.changed()
     results.firstOrNull { it is ApiResult.Failure } ?: ApiResult.Success(Unit)
   }
 
@@ -133,6 +135,7 @@ constructor(
       }
     if (result is ApiResult.Success) {
       mutex.withLock { refresh(owner, deviceId, STREAMS, Duration.ZERO) }
+      changes.changed()
     }
     return result
   }
