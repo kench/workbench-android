@@ -43,7 +43,12 @@ fun DeviceDetailRoute(
     ),
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  DeviceDetailScreen(state = state, onRefresh = viewModel::reload, modifier = modifier)
+  DeviceDetailScreen(
+    state = state,
+    onRefresh = viewModel::reload,
+    onChangeStream = viewModel::changeStream,
+    modifier = modifier,
+  )
 }
 
 /** One device's status, location and uplinks (LLD 3, section 3). */
@@ -52,6 +57,7 @@ fun DeviceDetailScreen(
   state: DeviceDetailState,
   onRefresh: () -> Unit,
   modifier: Modifier = Modifier,
+  onChangeStream: (streamId: String, live: Boolean) -> Unit = { _, _ -> },
   clock: Clock = Clock.systemDefaultZone(),
 ) {
   WorkbenchScreen(title = state.device?.thingName ?: state.deviceId, modifier = modifier) {
@@ -93,7 +99,7 @@ fun DeviceDetailScreen(
         LocationReport(it, clock)
       }
       ReportCard(R.string.streams_title, state.streams, state.refreshing, clock) {
-        StreamsReport(it, clock)
+        StreamsReport(it, clock, state.change, onChangeStream.takeIf { state.canRefresh })
       }
       ReportCard(R.string.uplinks_title, state.uplinks, state.refreshing, clock) {
         UplinksReport(it)

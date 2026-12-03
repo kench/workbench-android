@@ -28,6 +28,8 @@ private val TIMEOUT: Duration = Duration.ofSeconds(20)
 @InstallIn(SingletonComponent::class)
 internal interface NetworkBindings {
   @Binds fun deviceSource(source: HeliosDeviceSource): DeviceSource
+
+  @Binds fun streamControl(control: HttpStreamControl): StreamControl
 }
 
 @Module

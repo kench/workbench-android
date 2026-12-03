@@ -13,6 +13,7 @@ import tv.kenley.workbench.core.network.DeviceSource
 import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
+import tv.kenley.workbench.core.network.StreamControl
 
 class FakeDeviceSource : DeviceSource {
   var result: ApiResult<List<HeliosDevice>> = ApiResult.Success(emptyList())
@@ -61,6 +62,22 @@ class TestClock(var now: Instant) : Clock() {
 class FakeBoardLinks : BoardLinks {
   override val linked = MutableStateFlow<Map<String, LocalBoard>>(emptyMap())
   val sources = mutableMapOf<String, DeviceSource>()
+  val streams = mutableMapOf<String, StreamControl>()
 
   override fun sourceFor(deviceId: String): DeviceSource? = sources[deviceId]
+
+  override fun streamsFor(deviceId: String): StreamControl? = streams[deviceId]
+}
+
+/** Stream changes that answer [result] and are noted in [calls], as `start:d-1/main`. */
+class FakeStreamControl(var result: ApiResult<Unit> = ApiResult.Success(Unit)) : StreamControl {
+  val calls = mutableListOf<String>()
+
+  override suspend fun start(deviceId: String, streamId: String) = result.also {
+    calls += "start:$deviceId/$streamId"
+  }
+
+  override suspend fun stop(deviceId: String, streamId: String) = result.also {
+    calls += "stop:$deviceId/$streamId"
+  }
 }

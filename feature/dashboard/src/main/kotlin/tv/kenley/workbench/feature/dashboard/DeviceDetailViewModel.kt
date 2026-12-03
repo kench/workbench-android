@@ -8,6 +8,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,8 @@ import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceDetailRepository
 import tv.kenley.workbench.core.data.DeviceRepository
+import tv.kenley.workbench.core.network.ApiError
+import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
@@ -31,11 +34,31 @@ import tv.kenley.workbench.core.network.HeliosDevice
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
+/** How long after a stream change to look again, by when it's usually live or stopped. */
+private const val SETTLE_MILLIS = 5_000L
+
+/** Why a stream change didn't go through. */
+enum class StreamChangeError {
+  /** The session doesn't allow changes: it's from before Workbench asked to, or has ended. */
+  SignInAgain,
+
+  /** The device refused the change, and changed nothing. */
+  Refused,
+
+  /** Neither the board nor the cloud answered. */
+  Offline,
+  Failed,
+}
+
+/** A stream start or stop: the stream it's for while it's under way, or what went wrong after. */
+data class StreamChange(val streamId: String? = null, val error: StreamChangeError? = null)
+
 /**
  * What the device detail screen shows (LLD 3, section 3).
  *
  * @property device the device from the cached list, or null if it isn't there.
  * @property canRefresh whether someone is signed in to refresh.
+ * @property change the stream being started or stopped, or why the last change failed.
  * @property board the host of the device's own board when it's on this network and Workbench is
  *   signed in to it, so refreshes read from it, such as `helios-pocket.local`.
  */
@@ -47,6 +70,7 @@ data class DeviceDetailState(
   val streams: CacheView<DeviceStreams> = CacheView(),
   val refreshing: Boolean = false,
   val canRefresh: Boolean = false,
+  val change: StreamChange = StreamChange(),
   val board: String? = null,
 )
 
@@ -68,6 +92,7 @@ constructor(
 ) : ViewModel() {
   private val refreshing = MutableStateFlow(false)
   private var refreshJob: Job? = null
+  private val change = MutableStateFlow(StreamChange())
 
   // Searched for only while the screen shows. Finding the board reads its reports from it at
   // once, after any refresh already under way.
@@ -87,11 +112,11 @@ constructor(
       .onStart { emit(null) }
 
   val state: StateFlow<DeviceDetailState> =
-    combine(auth.state, devices.devices, reports(), refreshing, board) {
+    combine(auth.state, devices.devices, reports(), combine(refreshing, change, ::Pair), board) {
         auth,
         devices,
         reports,
-        refreshing,
+        (refreshing, change),
         board ->
         DeviceDetailState(
           deviceId = deviceId,
@@ -101,6 +126,7 @@ constructor(
           streams = reports.streams.visibleTo(auth, refreshing),
           refreshing = auth == AuthState.Loading || (auth is AuthState.SignedIn && refreshing),
           canRefresh = auth is AuthState.SignedIn,
+          change = change,
           board = board,
         )
       }
@@ -129,6 +155,21 @@ constructor(
       ::Reports,
     )
 
+  /** Starts [streamId] if [live], or stops it. One change at a time. */
+  fun changeStream(streamId: String, live: Boolean) {
+    val owner = (auth.state.value as? AuthState.SignedIn)?.account?.subject ?: return
+    if (change.value.streamId != null) return
+    change.value = StreamChange(streamId)
+    viewModelScope.launch {
+      val result = repository.changeStream(owner, deviceId, streamId, live)
+      change.value = StreamChange(error = (result as? ApiResult.Failure)?.error?.toChangeError())
+      if (result is ApiResult.Success) {
+        delay(SETTLE_MILLIS)
+        refresh(owner, Duration.ZERO)
+      }
+    }
+  }
+
   fun reload() {
     (auth.state.value as? AuthState.SignedIn)?.let { refresh(it.account.subject, Duration.ZERO) }
   }
@@ -150,3 +191,16 @@ constructor(
     fun create(deviceId: String): DeviceDetailViewModel
   }
 }
+
+private const val HTTP_FORBIDDEN = 403
+private const val HTTP_CONFLICT = 409
+
+private fun ApiError.toChangeError(): StreamChangeError =
+  when {
+    this == ApiError.NotSignedIn -> StreamChangeError.SignInAgain
+    this == ApiError.Offline -> StreamChangeError.Offline
+    // The cloud refuses a token without the write scope.
+    this is ApiError.Http && status == HTTP_FORBIDDEN -> StreamChangeError.SignInAgain
+    this is ApiError.Http && status == HTTP_CONFLICT -> StreamChangeError.Refused
+    else -> StreamChangeError.Failed
+  }

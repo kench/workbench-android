@@ -10,7 +10,14 @@ class IdentityConfigTest {
   fun workbench_asksForHeliosControl() {
     val config = IdentityConfig.Workbench
 
-    assertEquals(listOf("openid", "https://helios-control.services.kenley.tv/read"), config.scopes)
+    assertEquals(
+      listOf(
+        "openid",
+        "https://helios-control.services.kenley.tv/read",
+        "https://helios-control.services.kenley.tv/write",
+      ),
+      config.scopes,
+    )
     assertEquals("https://helios-control.services.kenley.tv", config.resource)
     assertTrue(config.redirectUri.startsWith("tv.kenley.workbench:/"))
     assertTrue(config.isConfigured)

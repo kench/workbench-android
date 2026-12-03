@@ -5,9 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -17,40 +25,111 @@ import tv.kenley.workbench.core.network.HeliosStream
 import tv.kenley.workbench.core.network.StreamSource
 
 /**
- * Each of a device's streams: state, source, where it goes and how it's doing (LLD 3, section 3).
+ * Each of a device's streams: state, source, where it goes and how it's doing (LLD 3, section 3),
+ * with Start or Stop when [onChange] is given. Stop asks first: viewers lose the stream.
  */
 @Composable
-internal fun StreamsReport(report: DeviceStreams, clock: Clock) {
+internal fun StreamsReport(
+  report: DeviceStreams,
+  clock: Clock,
+  change: StreamChange = StreamChange(),
+  onChange: ((streamId: String, live: Boolean) -> Unit)? = null,
+) {
+  change.error?.let { Message(it.text()) }
   if (report.streams.isEmpty()) {
     Message(R.string.streams_empty)
     return
   }
+  var confirmStop by rememberSaveable { mutableStateOf<String?>(null) }
   for (stream in report.streams) {
     Column {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
         Text(stream.id, style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(stream.stateText()), style = MaterialTheme.typography.labelLarge)
       }
-      stream.since?.let { Detail(stringResource(R.string.stream_since, relativeTime(it, clock))) }
-      if (stream.wantedLive != (stream.state == HeliosStream.State.Live)) {
-        Detail(
-          stringResource(
-            if (stream.wantedLive) R.string.stream_wanted_live else R.string.stream_wanted_stopped,
-          ),
-        )
+      if (onChange != null) {
+        ChangeButton(stream, change) {
+          if (stream.wantedLive) confirmStop = stream.id else onChange(stream.id, true)
+        }
       }
-      stream.source?.let { Detail(sourceText(it)) }
-      val profile = stream.profile
-      val destination = stream.destination
-      if (profile != null && destination != null) {
-        Detail(stringResource(R.string.stream_route, profile, destination))
-      }
-      figures(stream)?.let { Detail(it) }
-      stream.recording?.recordingText()?.let { Detail(stringResource(it)) }
-      stream.lastError?.let { Detail(stringResource(R.string.stream_error, it)) }
+      StreamDetails(stream, clock)
     }
   }
+  confirmStop?.let { streamId ->
+    ConfirmStop(
+      streamId,
+      onStop = {
+        confirmStop = null
+        onChange?.invoke(streamId, false)
+      },
+      onDismiss = { confirmStop = null },
+    )
+  }
 }
+
+/** What the stream reported, a line each. */
+@Composable
+private fun StreamDetails(stream: HeliosStream, clock: Clock) {
+  stream.since?.let { Detail(stringResource(R.string.stream_since, relativeTime(it, clock))) }
+  if (stream.wantedLive != (stream.state == HeliosStream.State.Live)) {
+    Detail(
+      stringResource(
+        if (stream.wantedLive) R.string.stream_wanted_live else R.string.stream_wanted_stopped,
+      ),
+    )
+  }
+  stream.source?.let { Detail(sourceText(it)) }
+  val profile = stream.profile
+  val destination = stream.destination
+  if (profile != null && destination != null) {
+    Detail(stringResource(R.string.stream_route, profile, destination))
+  }
+  figures(stream)?.let { Detail(it) }
+  stream.recording?.recordingText()?.let { Detail(stringResource(it)) }
+  stream.lastError?.let { Detail(stringResource(R.string.stream_error, it)) }
+}
+
+@Composable
+private fun ChangeButton(stream: HeliosStream, change: StreamChange, onClick: () -> Unit) {
+  val label =
+    when {
+      change.streamId == stream.id && stream.wantedLive -> R.string.stream_action_stopping
+      change.streamId == stream.id -> R.string.stream_action_starting
+      stream.wantedLive -> R.string.stream_action_stop
+      else -> R.string.stream_action_start
+    }
+  OutlinedButton(onClick = onClick, enabled = change.streamId == null) {
+    Text(stringResource(label))
+  }
+}
+
+@Composable
+private fun ConfirmStop(streamId: String, onStop: () -> Unit, onDismiss: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.stream_stop_title, streamId)) },
+    text = { Text(stringResource(R.string.stream_stop_text)) },
+    confirmButton = {
+      TextButton(onClick = onStop) { Text(stringResource(R.string.stream_action_stop)) }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) { Text(stringResource(R.string.stream_stop_cancel)) }
+    },
+  )
+}
+
+@StringRes
+private fun StreamChangeError.text(): Int =
+  when (this) {
+    StreamChangeError.SignInAgain -> R.string.stream_change_sign_in
+    StreamChangeError.Refused -> R.string.stream_change_refused
+    StreamChangeError.Offline -> R.string.stream_change_offline
+    StreamChangeError.Failed -> R.string.stream_change_failed
+  }
 
 @StringRes
 private fun HeliosStream.stateText(): Int =

@@ -17,11 +17,13 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import tv.kenley.workbench.core.local.BoardLinks
 import tv.kenley.workbench.core.local.LocalBoard
+import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceSource
 import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
+import tv.kenley.workbench.core.network.StreamControl
 
 /**
  * One device's reports, from the cache first (LLD 2, section 8.3). They're fetched from the
@@ -51,6 +53,17 @@ interface DeviceDetailRepository {
     deviceId: String,
     ifOlderThan: Duration = Duration.ZERO,
   ): ApiResult<Unit>
+
+  /**
+   * Starts [streamId] on [deviceId] if [live], or stops it, through the device's board while it's
+   * linked (or the cloud if the board doesn't answer), then refreshes the streams for [owner].
+   */
+  suspend fun changeStream(
+    owner: String,
+    deviceId: String,
+    streamId: String,
+    live: Boolean,
+  ): ApiResult<Unit>
 }
 
 /** A kind of report: its row's `kind`, how it's stored and how it's fetched. */
@@ -77,6 +90,7 @@ internal class CachedDeviceDetailRepository
 constructor(
   private val dao: HeliosDao,
   private val source: DeviceSource,
+  private val streams: StreamControl,
   private val boards: BoardLinks,
   private val clock: Clock,
 ) : DeviceDetailRepository {
@@ -102,6 +116,25 @@ constructor(
         .awaitAll()
     }
     results.firstOrNull { it is ApiResult.Failure } ?: ApiResult.Success(Unit)
+  }
+
+  override suspend fun changeStream(
+    owner: String,
+    deviceId: String,
+    streamId: String,
+    live: Boolean,
+  ): ApiResult<Unit> {
+    val local = boards.streamsFor(deviceId)?.change(deviceId, streamId, live)
+    val result =
+      if (local == null || local == ApiResult.Failure(ApiError.Offline)) {
+        streams.change(deviceId, streamId, live)
+      } else {
+        local
+      }
+    if (result is ApiResult.Success) {
+      mutex.withLock { refresh(owner, deviceId, STREAMS, Duration.ZERO) }
+    }
+    return result
   }
 
   private fun <T : Any> read(deviceId: String, kind: ReportKind<T>): Flow<Cached<T?>> =
@@ -150,3 +183,6 @@ constructor(
     return if (local is ApiResult.Success) local else kind.fetch(source, deviceId)
   }
 }
+
+private suspend fun StreamControl.change(deviceId: String, streamId: String, live: Boolean) =
+  if (live) start(deviceId, streamId) else stop(deviceId, streamId)
