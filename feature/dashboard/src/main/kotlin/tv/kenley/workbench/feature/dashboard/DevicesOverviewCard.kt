@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,9 @@ import tv.kenley.workbench.core.card.CardTypeId
 import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.network.HeliosDevice
 
+/** How many devices a medium widget lists. */
+private const val WIDGET_DEVICES = 3
+
 /** `helios.devices-overview`: who's online, at a glance (Workbench LLD 3, section 3). */
 internal val DEVICES_OVERVIEW = CardTypeId("helios.devices-overview")
 
@@ -60,6 +64,27 @@ constructor(private val auth: AuthRepository, private val devices: DeviceReposit
   }
 
   override fun noticeText(notice: CardNotice) = notice.text()
+
+  override fun widgetLines(data: List<HeliosDevice>, size: CardSize, resources: Resources) =
+    if (data.isEmpty()) {
+      listOf(resources.getString(R.string.devices_empty))
+    } else {
+      val summary =
+        resources.getQuantityString(R.plurals.devices_summary, data.size, data.online, data.size)
+      val devices =
+        if (size == CardSize.Small) {
+          emptyList()
+        } else {
+          data.take(WIDGET_DEVICES).map {
+            resources.getString(
+              R.string.detail_summary,
+              it.thingName,
+              resources.getString(it.statusText()),
+            )
+          }
+        }
+      listOf(summary) + devices
+    }
 
   @Composable
   override fun Content(

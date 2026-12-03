@@ -132,7 +132,7 @@ private fun StreamChangeError.text(): Int =
   }
 
 @StringRes
-private fun HeliosStream.stateText(): Int =
+internal fun HeliosStream.stateText(): Int =
   when (state) {
     null -> R.string.stream_not_reported
     HeliosStream.State.Stopped -> R.string.stream_stopped

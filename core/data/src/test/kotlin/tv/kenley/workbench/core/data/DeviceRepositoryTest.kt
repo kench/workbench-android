@@ -28,7 +28,9 @@ class DeviceRepositoryTest {
       .build()
   private val source = FakeDeviceSource()
   private val clock = TestClock(now)
-  private val repository = CachedDeviceRepository(database.heliosDao(), source, clock)
+  private val listener = CountingCacheListener()
+  private val repository =
+    CachedDeviceRepository(database.heliosDao(), source, clock, CacheChanges(setOf(listener)))
 
   @After
   fun close() {
@@ -50,6 +52,7 @@ class DeviceRepositoryTest {
       Cached(listOf(device("t-a", role = null), device("t-b")), PERSON, now, null),
       repository.devices.first(),
     )
+    assertEquals(1, listener.changes)
   }
 
   @Test
@@ -99,7 +102,7 @@ class DeviceRepositoryTest {
     source.result = ApiResult.Success(listOf(device("t-a")))
     repository.refresh(PERSON)
 
-    ClearCacheOnSignOut(database.heliosDao()).onSignedOut()
+    ClearCacheOnSignOut(database.heliosDao(), CacheChanges(setOf(listener))).onSignedOut()
 
     assertEquals(Cached(emptyList<HeliosDevice>(), null, null, null), repository.devices.first())
   }

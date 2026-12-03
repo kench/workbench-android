@@ -172,7 +172,7 @@ private fun Coordinates(fix: GpsFix, @StringRes label: Int) {
 }
 
 @StringRes
-private fun GpsFix.Mode.text(): Int =
+internal fun GpsFix.Mode.text(): Int =
   when (this) {
     GpsFix.Mode.TwoD -> R.string.location_fix_2d
     GpsFix.Mode.ThreeD -> R.string.location_fix_3d

@@ -81,3 +81,12 @@ class FakeStreamControl(var result: ApiResult<Unit> = ApiResult.Success(Unit)) :
     calls += "stop:$deviceId/$streamId"
   }
 }
+
+/** Counts the times the cache changed. */
+class CountingCacheListener : CacheListener {
+  var changes = 0
+
+  override suspend fun cacheChanged() {
+    changes++
+  }
+}
