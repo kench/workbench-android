@@ -121,6 +121,7 @@ class DeviceDetailScreenTest {
   fun showsLoadingNoticesAndProgress() {
     var state by mutableStateOf(DeviceDetailState("d-1", refreshing = true, canRefresh = true))
     composeTestRule.setContent { DeviceDetailScreen(state, onRefresh = {}, clock = clock) }
+    composeTestRule.onNodeWithText("Reading from the board", substring = true).assertDoesNotExist()
 
     // The ID stands in for a device that isn't in the cached list.
     composeTestRule.onNodeWithText("d-1").assertExists()
@@ -136,6 +137,11 @@ class DeviceDetailScreenTest {
       .assertExists()
     composeTestRule.onNodeWithText("Helios didn't answer as expected.").assertExists()
     composeTestRule.onNodeWithText("No network interfaces reported.").assertExists()
+
+    state = state.copy(board = "helios-pocket.local")
+    composeTestRule
+      .onNodeWithText("Reading from the board on this network, helios-pocket.local")
+      .assertExists()
   }
 
   @Test

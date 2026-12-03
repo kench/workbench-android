@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
   api(project(":core:network"))
+  api(project(":core:local"))
   api(libs.androidx.work.runtime)
   implementation(libs.androidx.hilt.work)
   implementation(libs.kotlinx.coroutines.core)

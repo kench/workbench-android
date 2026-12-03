@@ -21,6 +21,8 @@ internal interface LocalBindings {
   @Binds fun boardDiscovery(discovery: RememberingDiscovery): BoardDiscovery
 
   @Binds fun boardSessions(sessions: HttpBoardSessions): BoardSessions
+
+  @Binds fun boardLinks(links: HttpBoardLinks): BoardLinks
 }
 
 @Module

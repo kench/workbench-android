@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.kenley.workbench.core.local.LocalBoard
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceStreams
@@ -32,7 +33,8 @@ class DeviceDetailRepositoryTest {
       .build()
   private val source = FakeDeviceSource()
   private val clock = TestClock(now)
-  private val repository = CachedDeviceDetailRepository(database.heliosDao(), source, clock)
+  private val boards = FakeBoardLinks()
+  private val repository = CachedDeviceDetailRepository(database.heliosDao(), source, boards, clock)
   private val uplinks =
     DeviceUplinks(
       listOf(
@@ -75,6 +77,41 @@ class DeviceDetailRepositoryTest {
       repository.streams(DEVICE).first(),
     )
     assertEquals(Cached(null, null, null, null), repository.location("d-other").first())
+  }
+
+  @Test
+  fun refresh_readsFromTheDevicesBoard_whileItsLinked() = runTest {
+    val board = FakeDeviceSource().apply { location = ApiResult.Success(sampleLocation(9)) }
+    boards.sources[DEVICE] = board
+
+    assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON, DEVICE))
+
+    assertEquals(sampleLocation(9), repository.location(DEVICE).first().value)
+    assertEquals(
+      setOf("location:d-1", "uplinks:d-1", "streams:d-1"),
+      board.reportCalls.toSet(),
+    )
+    assertEquals(emptyList<String>(), source.reportCalls)
+  }
+
+  @Test
+  fun refresh_boardDoesntAnswer_readsFromTheCloud() = runTest {
+    val board = FakeDeviceSource().apply { location = ApiResult.Failure(ApiError.Offline) }
+    boards.sources[DEVICE] = board
+
+    assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON, DEVICE))
+
+    assertEquals(sampleLocation(), repository.location(DEVICE).first().value)
+    assertEquals(listOf("location:d-1"), source.reportCalls)
+  }
+
+  @Test
+  fun board_isTheOneLinkedToTheDevice() = runTest {
+    val pocket = LocalBoard("pocket", "helios-pocket.local", 8080, emptyList())
+    boards.linked.value = mapOf(DEVICE to pocket)
+
+    assertEquals(pocket, repository.board(DEVICE).first())
+    assertNull(repository.board("d-other").first())
   }
 
   @Test

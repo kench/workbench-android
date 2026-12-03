@@ -6,6 +6,7 @@ plugins {
 }
 
 dependencies {
+  api(project(":core:network"))
   implementation(project(":core:auth"))
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tv.kenley.workbench.core.auth.AuthRepository
@@ -34,6 +36,8 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
  *
  * @property device the device from the cached list, or null if it isn't there.
  * @property canRefresh whether someone is signed in to refresh.
+ * @property board the host of the device's own board when it's on this network and Workbench is
+ *   signed in to it, so refreshes read from it, such as `helios-pocket.local`.
  */
 data class DeviceDetailState(
   val deviceId: String,
@@ -43,6 +47,7 @@ data class DeviceDetailState(
   val streams: CacheView<DeviceStreams> = CacheView(),
   val refreshing: Boolean = false,
   val canRefresh: Boolean = false,
+  val board: String? = null,
 )
 
 /** The device's cached reports, before [visibleTo] decides what may be shown. */
@@ -64,9 +69,30 @@ constructor(
   private val refreshing = MutableStateFlow(false)
   private var refreshJob: Job? = null
 
+  // Searched for only while the screen shows. Finding the board reads its reports from it at
+  // once, after any refresh already under way.
+  private val board =
+    repository
+      .board(deviceId)
+      .map { it?.host }
+      .distinctUntilChanged()
+      .onEach { host ->
+        if (host != null) {
+          viewModelScope.launch {
+            refreshJob?.join()
+            reload()
+          }
+        }
+      }
+      .onStart { emit(null) }
+
   val state: StateFlow<DeviceDetailState> =
-    combine(auth.state, devices.devices, reports(), refreshing) { auth, devices, reports, refreshing
-        ->
+    combine(auth.state, devices.devices, reports(), refreshing, board) {
+        auth,
+        devices,
+        reports,
+        refreshing,
+        board ->
         DeviceDetailState(
           deviceId = deviceId,
           device = devices.visibleTo(auth, refreshing).value?.firstOrNull { it.id == deviceId },
@@ -75,6 +101,7 @@ constructor(
           streams = reports.streams.visibleTo(auth, refreshing),
           refreshing = auth == AuthState.Loading || (auth is AuthState.SignedIn && refreshing),
           canRefresh = auth is AuthState.SignedIn,
+          board = board,
         )
       }
       .stateIn(

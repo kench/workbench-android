@@ -11,6 +11,7 @@ import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceDetailRepository
 import tv.kenley.workbench.core.data.DeviceRepository
+import tv.kenley.workbench.core.local.LocalBoard
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
@@ -98,6 +99,10 @@ class FakeDeviceDetailRepository(
   override fun uplinks(deviceId: String) = uplinksCache
 
   override fun streams(deviceId: String) = streamsCache
+
+  val board = MutableStateFlow<LocalBoard?>(null)
+
+  override fun board(deviceId: String) = board
 
   override suspend fun refresh(
     owner: String,

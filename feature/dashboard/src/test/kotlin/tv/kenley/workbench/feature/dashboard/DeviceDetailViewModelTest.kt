@@ -6,12 +6,14 @@ import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthState
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceRepository
+import tv.kenley.workbench.core.local.LocalBoard
 import tv.kenley.workbench.core.network.ApiError
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
@@ -53,6 +55,26 @@ class DeviceDetailViewModelTest {
     }
     assertEquals(
       listOf(Triple("person-1", "d-t-1", DeviceRepository.FRESH_FOR)),
+      reports.refreshes,
+    )
+  }
+
+  @Test
+  fun findingTheBoard_readsFromItAtOnce() = runTest {
+    auth.state.value = signedIn
+    val viewModel = viewModel()
+
+    viewModel.state.test {
+      assertNull(expectMostRecentItem().board)
+      reports.board.value = LocalBoard("pocket", "helios-pocket.local", 8080, emptyList())
+
+      assertEquals("helios-pocket.local", expectMostRecentItem().board)
+    }
+    assertEquals(
+      listOf(
+        Triple("person-1", "d-t-1", DeviceRepository.FRESH_FOR),
+        Triple("person-1", "d-t-1", Duration.ZERO),
+      ),
       reports.refreshes,
     )
   }

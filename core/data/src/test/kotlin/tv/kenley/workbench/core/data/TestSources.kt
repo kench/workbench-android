@@ -4,6 +4,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.MutableStateFlow
+import tv.kenley.workbench.core.local.BoardLinks
+import tv.kenley.workbench.core.local.LocalBoard
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceSource
@@ -52,4 +55,12 @@ class TestClock(var now: Instant) : Clock() {
   override fun getZone(): ZoneId = ZoneOffset.UTC
 
   override fun withZone(zone: ZoneId): Clock = this
+}
+
+/** Boards on this network: [linked] is what discovery found, [sources] what each device reads. */
+class FakeBoardLinks : BoardLinks {
+  override val linked = MutableStateFlow<Map<String, LocalBoard>>(emptyMap())
+  val sources = mutableMapOf<String, DeviceSource>()
+
+  override fun sourceFor(deviceId: String): DeviceSource? = sources[deviceId]
 }
