@@ -2,9 +2,10 @@ package tv.kenley.workbench.feature.dashboard
 
 import java.time.Instant
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.card.CardNotice
+import tv.kenley.workbench.core.card.CardState
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.network.ApiError
-import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 /**
  * What of a cache a screen may show, so an error never hides the last known data (HLD 7.3).
@@ -16,7 +17,7 @@ import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 data class CacheView<out T>(
   val value: T? = null,
   val updatedAt: Instant? = null,
-  val notice: Notice? = null,
+  val notice: CardNotice? = null,
 )
 
 /**
@@ -26,12 +27,12 @@ data class CacheView<out T>(
 internal fun <T : Any> Cached<T?>.visibleTo(auth: AuthState, refreshing: Boolean): CacheView<T> =
   when (auth) {
     AuthState.Loading -> CacheView()
-    AuthState.NotConfigured -> CacheView(notice = Notice.NotConfigured)
+    AuthState.NotConfigured -> CacheView(notice = CardNotice.NotConfigured)
     is AuthState.SignedOut ->
       if (auth.reason == AuthState.SignedOut.Reason.SessionExpired) {
-        CacheView(value.takeIf { fetchedAt != null }, fetchedAt, Notice.SessionExpired)
+        CacheView(value.takeIf { fetchedAt != null }, fetchedAt, CardNotice.SessionExpired)
       } else {
-        CacheView(notice = Notice.NotSignedIn)
+        CacheView(notice = CardNotice.NotSignedIn)
       }
     is AuthState.SignedIn -> {
       val mine = owner == auth.account.subject
@@ -43,15 +44,19 @@ internal fun <T : Any> Cached<T?>.visibleTo(auth: AuthState, refreshing: Boolean
     }
   }
 
-private fun ApiError.toNotice(): Notice =
+private fun ApiError.toNotice(): CardNotice =
   when (this) {
-    ApiError.NotConfigured -> Notice.NotConfigured
-    ApiError.NotSignedIn -> Notice.NotSignedIn
-    ApiError.Offline -> Notice.Offline
+    ApiError.NotConfigured -> CardNotice.NotConfigured
+    ApiError.NotSignedIn -> CardNotice.NotSignedIn
+    ApiError.Offline -> CardNotice.Offline
     ApiError.BadResponse,
-    is ApiError.Http -> Notice.Failed
+    is ApiError.Http -> CardNotice.Failed
   }
 
-/** Whether Retry can fix it. */
-internal val Notice.retryable: Boolean
-  get() = this == Notice.Offline || this == Notice.Failed
+/** The card state for what may be shown: data if any, else why not, else still loading. */
+internal fun <T> CacheView<T>.toCardState(): CardState<T> =
+  when {
+    value != null -> CardState.Ready(value, updatedAt, notice)
+    notice != null -> CardState.Unavailable(notice)
+    else -> CardState.Loading
+  }

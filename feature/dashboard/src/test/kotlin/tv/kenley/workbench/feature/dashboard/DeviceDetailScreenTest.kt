@@ -19,13 +19,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.kenley.workbench.core.card.CardNotice
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.GpsFix
 import tv.kenley.workbench.core.network.Uplink
 import tv.kenley.workbench.core.testing.MainDispatcherRule
-import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 @RunWith(AndroidJUnit4::class)
 class DeviceDetailScreenTest {
@@ -129,8 +129,8 @@ class DeviceDetailScreenTest {
     state =
       DeviceDetailState(
         "d-1",
-        location = CacheView(notice = Notice.SessionExpired),
-        uplinks = CacheView(DeviceUplinks(emptyList(), null), fetchedAt, Notice.Failed),
+        location = CacheView(notice = CardNotice.SessionExpired),
+        uplinks = CacheView(DeviceUplinks(emptyList(), null), fetchedAt, CardNotice.Failed),
       )
     composeTestRule
       .onNodeWithText("Your session ended. Sign in again from Settings to update your devices.")

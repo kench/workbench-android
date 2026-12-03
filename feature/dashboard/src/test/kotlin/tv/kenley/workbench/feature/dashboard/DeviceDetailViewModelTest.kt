@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import tv.kenley.workbench.core.auth.Account
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.card.CardNotice
 import tv.kenley.workbench.core.data.Cached
 import tv.kenley.workbench.core.data.DeviceRepository
 import tv.kenley.workbench.core.local.LocalBoard
@@ -22,7 +23,6 @@ import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.testing.MainDispatcherRule
-import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeviceDetailViewModelTest {
@@ -142,7 +142,7 @@ class DeviceDetailViewModelTest {
     viewModel.state.test {
       val state = expectMostRecentItem()
       assertEquals(CacheView(location, fetchedAt), state.location)
-      assertEquals(CacheView<DeviceUplinks>(notice = Notice.Offline), state.uplinks)
+      assertEquals(CacheView<DeviceUplinks>(notice = CardNotice.Offline), state.uplinks)
     }
   }
 
@@ -176,9 +176,9 @@ class DeviceDetailViewModelTest {
       assertEquals(
         DeviceDetailState(
           deviceId = "d-t-1",
-          location = CacheView(notice = Notice.NotSignedIn),
-          uplinks = CacheView(notice = Notice.NotSignedIn),
-          streams = CacheView(notice = Notice.NotSignedIn),
+          location = CacheView(notice = CardNotice.NotSignedIn),
+          uplinks = CacheView(notice = CardNotice.NotSignedIn),
+          streams = CacheView(notice = CardNotice.NotSignedIn),
         ),
         expectMostRecentItem(),
       )

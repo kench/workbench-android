@@ -1,120 +1,143 @@
 package tv.kenley.workbench.feature.dashboard
 
-import android.text.format.DateUtils
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.Clock
-import java.time.Duration
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import tv.kenley.workbench.core.network.ApiError
+import tv.kenley.workbench.core.card.CardInstance
+import tv.kenley.workbench.core.card.CardNotice
+import tv.kenley.workbench.core.card.CardSize
+import tv.kenley.workbench.core.card.CardState
+import tv.kenley.workbench.core.card.CardTemplate
+import tv.kenley.workbench.core.card.CardTypeId
+import tv.kenley.workbench.core.card.PlacedCard
 import tv.kenley.workbench.core.network.ApiResult
-import tv.kenley.workbench.core.network.HeliosDevice
 import tv.kenley.workbench.core.testing.MainDispatcherRule
-import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
 @RunWith(AndroidJUnit4::class)
 class DashboardScreenTest {
   @get:Rule(order = 0) val mainDispatcherRule = MainDispatcherRule()
   @get:Rule(order = 1) val composeTestRule = createComposeRule()
 
-  @Test
-  fun devicesCard_showsEachState() {
-    val states =
-      mapOf(
-        DevicesCardState(refreshing = true) to "Loading your devices…",
-        DevicesCardState(notice = Notice.NotSignedIn) to
-          "Sign in from Settings to see your devices.",
-        DevicesCardState(notice = Notice.SessionExpired) to
-          "Your session ended. Sign in again from Settings to update your devices.",
-        DevicesCardState(notice = Notice.NotConfigured) to "Helios isn't set up in this build yet.",
-        DevicesCardState(notice = Notice.Offline) to
-          "Couldn't reach Helios. Check your connection.",
-        DevicesCardState(notice = Notice.Failed) to "Helios didn't answer as expected.",
-        DevicesCardState(emptyList()) to "No devices yet.",
-        DevicesCardState(emptyList(), refreshing = true) to "Updating…",
-      )
-    var state by mutableStateOf(DevicesCardState())
-    composeTestRule.setContent {
-      DashboardScreen(devices = state, onRetryDevices = {}, onOpenDevice = {})
-    }
+  private val type = NamedCard("test.named", sizes = setOf(CardSize.Small, CardSize.Medium))
+  private val actions = mutableListOf<DashboardAction>()
+  private val opened = mutableListOf<NavKey>()
 
-    composeTestRule.onNodeWithText("Dashboard").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Helios devices").assertIsDisplayed()
-    for ((cardState, text) in states) {
-      state = cardState
-      composeTestRule.onNodeWithText(text).assertIsDisplayed()
-    }
-  }
+  private fun placed(name: String, size: CardSize = CardSize.Medium, pinned: Boolean = false) =
+    PlacedCard(
+      CardInstance(name, "test.named", mapOf("name" to name), size, pinned),
+      type,
+      CardState.Ready(name, fetchedAt),
+    )
 
   @Test
-  fun devicesCard_listsDevicesAndWhenTheyWereUpdated() {
-    val clock = Clock.fixed(fetchedAt.plus(Duration.ofMinutes(5)), ZoneOffset.UTC)
-    val devices =
-      DevicesCardState(
-        listOf(
-          device("t-online"),
-          device("t-offline", connected = false, role = HeliosDevice.Role.Transcoder),
-          device("t-disabled", enabled = false),
-          device("t-unknown", connected = null, role = HeliosDevice.Role.Unknown),
-        ),
-        updatedAt = fetchedAt,
-        notice = Notice.Offline,
-      )
-    val opened = mutableListOf<String>()
+  fun showsCards_andEditsThem() {
+    val a = placed("a")
+    val b = placed("b", CardSize.Small, pinned = true)
+    val addable = AddableCard(CardTemplate(CardTypeId("test.named"), label = "c"), type.title)
+    var state by mutableStateOf(DashboardState(cards = listOf(a, b)))
     composeTestRule.setContent {
-      DevicesCard(state = devices, onRetry = {}, onOpenDevice = { opened += it }, clock = clock)
+      DashboardScreen(state, onAction = { actions += it }, onOpen = { opened += it })
     }
 
-    val updated =
-      DateUtils.getRelativeTimeSpanString(
-        fetchedAt.toEpochMilli(),
-        clock.millis(),
-        DateUtils.MINUTE_IN_MILLIS,
-      )
-    for (text in
+    composeTestRule.onNodeWithText("a (Medium)").assertExists()
+    composeTestRule.onNodeWithText("b (Small)").assertExists()
+    composeTestRule.onNodeWithText("Up").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Refresh").performClick()
+    composeTestRule.onNodeWithText("Edit").performClick()
+    assertEquals(listOf(DashboardAction.Refresh(), DashboardAction.Edit(true)), actions)
+
+    state = state.copy(editing = true, addable = listOf(addable))
+    actions.clear()
+    composeTestRule.onAllNodesWithText("Up")[0].assertIsNotEnabled()
+    composeTestRule.onAllNodesWithText("Down")[1].assertIsNotEnabled()
+    composeTestRule.onAllNodesWithText("Down")[0].performClick()
+    composeTestRule.onAllNodesWithText("Up")[1].performScrollTo().performClick()
+    composeTestRule.onNodeWithText("Size: medium").performClick()
+    composeTestRule.onNodeWithText("Size: small").performScrollTo().performClick()
+    composeTestRule.onNodeWithText("Pin to glance").performClick()
+    composeTestRule.onNodeWithText("Unpin").performScrollTo().performClick()
+    composeTestRule.onAllNodesWithText("Remove")[0].performScrollTo().performClick()
+    assertEquals(
       listOf(
-        "Couldn't reach Helios. Check your connection.",
-        "Retry",
-        "1 of 4 devices online",
-        "t-online",
-        "Online",
-        "Offline",
-        "Disabled",
-        "Not known",
-        "Transcoder",
-        "Other",
-        "Updated $updated",
-      )) {
-      // The card is taller than Robolectric's window, so check presence, not visibility.
-      composeTestRule.onNodeWithText(text).assertExists()
-    }
-    composeTestRule.onNodeWithText("t-offline").performClick()
-    assertEquals(listOf("d-t-offline"), opened)
+        DashboardAction.Move("a", 1),
+        DashboardAction.Move("b", -1),
+        DashboardAction.Resize("a", CardSize.Small),
+        DashboardAction.Resize("b", CardSize.Medium),
+        DashboardAction.Pin("a", true),
+        DashboardAction.Pin("b", false),
+        DashboardAction.Remove("a"),
+      ),
+      actions,
+    )
+
+    actions.clear()
+    composeTestRule.onNodeWithText("Add a card").performScrollTo().performClick()
+    composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+    composeTestRule.onNodeWithText("Add a card").performScrollTo().performClick()
+    composeTestRule.onNodeWithText("Helios devices: c").performClick()
+    assertEquals(listOf<DashboardAction>(DashboardAction.Add(addable.template)), actions)
+
+    state = state.copy(editing = false, refreshing = true)
+    composeTestRule.onNodeWithText("Updating…").assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Done").assertDoesNotExist()
   }
 
   @Test
-  fun route_retriesAfterAFailure() {
-    val repository = FakeDeviceRepository(ApiResult.Failure(ApiError.Offline))
-    val viewModel = DashboardViewModel(FakeAuthRepository(), repository)
-    composeTestRule.setContent { DashboardRoute(onOpenDevice = {}, viewModel = viewModel) }
+  fun withoutCards_saysHowToAddThem() {
+    composeTestRule.setContent {
+      DashboardScreen(DashboardState(editing = true), onAction = { actions += it }, onOpen = {})
+    }
 
-    composeTestRule
-      .onNodeWithText("Couldn't reach Helios. Check your connection.")
-      .assertIsDisplayed()
-    repository.result = ApiResult.Success(listOf(device("t-1")))
+    composeTestRule.onNodeWithText("No cards. Tap Edit to add some.").assertExists()
+    composeTestRule.onNodeWithText("Add a card").assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Done").performClick()
+    assertEquals(listOf<DashboardAction>(DashboardAction.Edit(false)), actions)
+  }
+
+  @Test
+  fun cardActions_openOrRefresh() {
+    val overview =
+      DevicesOverviewCard(
+        FakeAuthRepository(),
+        FakeDeviceRepository(ApiResult.Success(emptyList())),
+      )
+    val card =
+      PlacedCard(
+        DEFAULT_LAYOUT.single(),
+        overview,
+        CardState.Ready(
+          listOf(device("t-1")),
+          fetchedAt,
+          CardNotice.Offline,
+        ),
+      )
+    composeTestRule.setContent {
+      DashboardScreen(
+        DashboardState(cards = listOf(card)),
+        onAction = { actions += it },
+        onOpen = { opened += it },
+      )
+    }
+
+    composeTestRule.onNodeWithText("t-1").performClick()
     composeTestRule.onNodeWithText("Retry").performClick()
 
-    composeTestRule.onNodeWithText("1 of 1 device online").assertIsDisplayed()
-    assertEquals(2, repository.owners.size)
+    assertEquals(listOf<NavKey>(DeviceDetailKey("d-t-1")), opened)
+    assertEquals(listOf<DashboardAction>(DashboardAction.Refresh(card.instance)), actions)
   }
 }

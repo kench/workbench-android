@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_loading">Loading…</string>
+    <string name="card_retry">Retry</string>
+    <string name="card_updated">Updated %1$s</string>
+    <string name="card_not_signed_in">Sign in from Settings to see this.</string>
+    <string name="card_session_expired">Your session ended. Sign in again from Settings to update this.</string>
+    <string name="card_not_configured">This isn\'t set up in this build yet.</string>
+    <string name="card_offline">Couldn\'t connect. Check your connection.</string>
+    <string name="card_failed">The service didn\'t answer as expected.</string>
+</resources>
