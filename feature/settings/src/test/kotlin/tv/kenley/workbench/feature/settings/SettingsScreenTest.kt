@@ -7,9 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -49,9 +52,31 @@ class SettingsScreenTest {
   }
 
   @Test
+  fun glanceSwitch_turnsTheSecondScreenOnAndOff() {
+    val viewModel =
+      SettingsViewModel(
+        FakeAuthRepository(),
+        FakeBoardDiscovery(),
+        FakeBoardSessions(),
+        testGlanceSettings(),
+      )
+    composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
+
+    composeTestRule
+      .onNodeWithText("Show on a second screen")
+      .performScrollTo()
+      .assertIsOff()
+      .performClick()
+    composeTestRule.waitUntil(5_000) { viewModel.glanceOnSecondScreen.value }
+    composeTestRule.onNodeWithText("Show on a second screen").assertIsOn().performClick()
+    composeTestRule.waitUntil(5_000) { !viewModel.glanceOnSecondScreen.value }
+  }
+
+  @Test
   fun route_signInAndOut_openTheBrowser() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions())
+    val viewModel =
+      SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions(), testGlanceSettings())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()
@@ -68,7 +93,8 @@ class SettingsScreenTest {
   @Test
   fun route_signInResult_completesSignIn() {
     val auth = FakeAuthRepository()
-    val viewModel = SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions())
+    val viewModel =
+      SettingsViewModel(auth, FakeBoardDiscovery(), FakeBoardSessions(), testGlanceSettings())
     composeTestRule.setContent { SettingsRoute(viewModel = viewModel) }
 
     composeTestRule.onNodeWithText("Sign in").performClick()

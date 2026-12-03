@@ -4,11 +4,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,9 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,7 +34,7 @@ import tv.kenley.workbench.core.local.LOCAL_NETWORK_PERMISSION
 import tv.kenley.workbench.core.local.needsLocalNetworkPermission
 import tv.kenley.workbench.core.ui.WorkbenchScreen
 
-/** Settings, wired to its [SettingsViewModel]. Theme and glance options come in later steps. */
+/** Settings, wired to its [SettingsViewModel]. Theme options come in a later step. */
 @Composable
 fun SettingsRoute(
   modifier: Modifier = Modifier,
@@ -49,6 +55,7 @@ fun SettingsRoute(
       if (granted) viewModel.searchAgain()
     }
   val boards by viewModel.boards.collectAsStateWithLifecycle()
+  val glance by viewModel.glanceOnSecondScreen.collectAsStateWithLifecycle()
   val access by viewModel.access.collectAsStateWithLifecycle()
   LaunchedEffect(viewModel) {
     viewModel.launches.collect { launch ->
@@ -77,8 +84,12 @@ fun SettingsRoute(
       }
     },
     modifier = modifier,
+    glance = GlanceOption(glance, viewModel::setGlanceOnSecondScreen),
   )
 }
+
+/** The glance screen's setting: whether it's on a second screen, and how to change that. */
+data class GlanceOption(val onSecondScreen: Boolean = false, val onChange: (Boolean) -> Unit = {})
 
 /** What the person asked of the account section. */
 enum class AccountAction {
@@ -86,6 +97,8 @@ enum class AccountAction {
   SignOut,
 }
 
+// One state and callback per section, each defaulted but the account's.
+@Suppress("LongParameterList")
 @Composable
 fun SettingsScreen(
   authState: AuthState,
@@ -93,6 +106,7 @@ fun SettingsScreen(
   modifier: Modifier = Modifier,
   boards: LocalBoardsState = LocalBoardsState(),
   onBoardsAction: (BoardsAction) -> Unit = {},
+  glance: GlanceOption = GlanceOption(),
 ) {
   WorkbenchScreen(title = stringResource(R.string.settings_title), modifier = modifier) {
     Column(
@@ -117,7 +131,36 @@ fun SettingsScreen(
         AuthState.NotConfigured -> Unit
       }
       LocalBoardsSection(boards, onBoardsAction)
+      GlanceSection(glance)
     }
+  }
+}
+
+@Composable
+private fun GlanceSection(option: GlanceOption) {
+  Text(
+    text = stringResource(R.string.settings_glance),
+    style = MaterialTheme.typography.titleMedium,
+  )
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .toggleable(
+          value = option.onSecondScreen,
+          role = Role.Switch,
+          onValueChange = option.onChange,
+        ),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(modifier = Modifier.weight(1f)) {
+      Text(stringResource(R.string.settings_glance_second_screen))
+      Text(
+        stringResource(R.string.settings_glance_second_screen_detail),
+        style = MaterialTheme.typography.bodySmall,
+      )
+    }
+    Switch(checked = option.onSecondScreen, onCheckedChange = null)
   }
 }
 

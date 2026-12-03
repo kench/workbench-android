@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The glance screen on a second screen (LLD 1, section 8.2): its own task, so it lives
+             on that screen beside the main activity. -->
+        <activity
+            android:name=".GlanceActivity"
+            android:configChanges="density|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:taskAffinity="tv.kenley.workbench.glance" />
+    </application>
+
+</manifest>

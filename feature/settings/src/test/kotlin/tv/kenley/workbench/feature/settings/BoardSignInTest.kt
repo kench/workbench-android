@@ -39,7 +39,8 @@ class BoardSignInTest {
   fun viewModel_checksEachBoardOnce_thenSignsInAndForgets() = runTest {
     val discovery = FakeBoardDiscovery()
     val sessions = FakeBoardSessions(checked = BoardAccess.WrongPassword)
-    val viewModel = SettingsViewModel(FakeAuthRepository(), discovery, sessions)
+    val viewModel =
+      SettingsViewModel(FakeAuthRepository(), discovery, sessions, testGlanceSettings())
 
     viewModel.boards.test {
       discovery.search.value = BoardSearch.Found(listOf(pocket))
