@@ -32,7 +32,7 @@ import tv.kenley.workbench.core.card.adding
 import tv.kenley.workbench.core.card.changing
 import tv.kenley.workbench.core.card.defaultSize
 import tv.kenley.workbench.core.card.moving
-import tv.kenley.workbench.core.card.place
+import tv.kenley.workbench.core.card.placedCards
 import tv.kenley.workbench.core.card.removing
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -163,10 +163,7 @@ constructor(
     }
   }
 
-  private fun placed(): Flow<List<PlacedCard<*>>> = instances.flatMapLatest { cards ->
-    val placed = cards.mapNotNull { card -> types[card.typeId]?.place(card) }
-    if (placed.isEmpty()) flowOf(emptyList()) else combine(placed) { it.toList() }
-  }
+  private fun placed(): Flow<List<PlacedCard<*>>> = placedCards(types, instances)
 
   /** While editing: every template of every type, less the cards already placed. */
   private fun addable(): Flow<List<AddableCard>> = editing.flatMapLatest { on ->

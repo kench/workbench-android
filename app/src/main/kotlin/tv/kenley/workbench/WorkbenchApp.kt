@@ -17,7 +17,9 @@ import androidx.navigation3.ui.NavDisplay
 import tv.kenley.workbench.core.tool.Tool
 import tv.kenley.workbench.core.ui.NavigationLayout
 import tv.kenley.workbench.core.ui.currentNavigationLayout
+import tv.kenley.workbench.core.ui.currentWindowIsGlance
 import tv.kenley.workbench.feature.dashboard.dashboardEntries
+import tv.kenley.workbench.feature.glance.GlanceRoute
 import tv.kenley.workbench.feature.settings.settingsEntries
 import tv.kenley.workbench.feature.tools.toolsEntries
 
@@ -25,6 +27,18 @@ import tv.kenley.workbench.feature.tools.toolsEntries
 @Composable
 fun WorkbenchApp(tools: Set<Tool>, modifier: Modifier = Modifier) {
   val navigation = rememberWorkbenchNavigationState()
+  // The razr's cover screen (LLD 1, section 8.1). A card opened there waits on the Dashboard's
+  // back stack for the phone to be unfolded.
+  if (currentWindowIsGlance()) {
+    GlanceRoute(
+      onOpen = { key ->
+        navigation.select(TopLevelDestination.DASHBOARD)
+        navigation.navigate(key)
+      },
+      modifier = modifier,
+    )
+    return
+  }
   val layoutType =
     when (currentNavigationLayout()) {
       NavigationLayout.BAR -> NavigationSuiteType.NavigationBar

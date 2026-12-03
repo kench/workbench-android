@@ -1,6 +1,7 @@
 package tv.kenley.workbench.core.card
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +47,24 @@ class CardTypeTest {
     assertEquals("pocket", first.label)
     assertFalse(first.pinnedToGlance)
     assertNotEquals(first.instanceId, second.instanceId)
+  }
+
+  @Test
+  fun glance_usesSmallWhereItCan() {
+    assertEquals(CardSize.Small, glanceSize(TextCard()))
+    assertEquals(CardSize.Medium, glanceSize(TextCard(setOf(CardSize.Medium, CardSize.Large))))
+  }
+
+  @Test
+  fun placedCards_skipUnknownTypes() = runTest {
+    val type = TextCard()
+    type.state.value = CardState.Ready("hi", null)
+    val types = mapOf(type.id.value to type)
+
+    val placed = placedCards(types, flowOf(listOf(card("a"), card("b", typeId = "gone.card"))))
+
+    assertEquals(listOf("a"), placed.first().map { it.instance.instanceId })
+    assertEquals(emptyList<Any>(), placedCards(types, flowOf(emptyList())).first())
   }
 
   @Test
