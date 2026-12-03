@@ -84,6 +84,7 @@ fun DeviceDetailScreen(
           }
         }
       }
+      state.board?.let { Detail(stringResource(R.string.detail_from_board, it)) }
       // Sign-in and set-up notices are the same for both reports, so they're shown once.
       listOf(state.location.notice, state.uplinks.notice, state.streams.notice)
         .firstOrNull { it != null && !it.retryable }

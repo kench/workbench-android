@@ -110,6 +110,47 @@ class BoardSessionsTest {
     assertEquals("""{"password":"s3cretpw"}""", server.takeRequest().body?.utf8())
   }
 
+  private fun TestScope.apiCall(): Int {
+    known.remember(listOf(board))
+    val request = okhttp3.Request.Builder().url(server.url("/v1/control/devices")).build()
+    return sessions().client.newCall(request).execute().use { it.code }
+  }
+
+  @Test
+  fun apiCall_withoutASession_signsInAgainAndRetries() = runTest {
+    passwords.save("pocket", "s3cretpw")
+    answer(401)
+    answer(204, "Set-Cookie" to "helios-session=new; Path=/; Max-Age=600")
+    answer(200)
+
+    assertEquals(200, apiCall())
+
+    assertEquals("/v1/control/devices", server.takeRequest().url.encodedPath)
+    val signIn = server.takeRequest()
+    assertEquals("/v1/local/session", signIn.url.encodedPath)
+    assertEquals("""{"password":"s3cretpw"}""", signIn.body?.utf8())
+    assertEquals("1", signIn.headers["X-Helios-Request"])
+    assertEquals("helios-session=new", server.takeRequest().headers["Cookie"])
+  }
+
+  @Test
+  fun apiCall_signInRefused_answersWithTheRefusal() = runTest {
+    passwords.save("pocket", "changed")
+    answer(401)
+    answer(429)
+
+    assertEquals(429, apiCall())
+    assertEquals(2, server.requestCount)
+  }
+
+  @Test
+  fun apiCall_withoutAPassword_keepsThe401() = runTest {
+    answer(401)
+
+    assertEquals(401, apiCall())
+    assertEquals(1, server.requestCount)
+  }
+
   @Test
   fun forget_dropsThePassword() = runTest {
     passwords.save("pocket", "a")

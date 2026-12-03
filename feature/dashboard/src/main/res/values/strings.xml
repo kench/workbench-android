@@ -25,6 +25,7 @@
     <string name="device_role_unknown">Other</string>
     <!-- Device detail. %1$s is the role, %2$s the status, such as "Scanner · Online". -->
     <string name="detail_summary">%1$s · %2$s</string>
+    <string name="detail_from_board">Reading from the board on this network, %1$s</string>
     <string name="detail_refresh">Refresh</string>
     <string name="detail_loading">Loading…</string>
     <string name="location_title">Location</string>

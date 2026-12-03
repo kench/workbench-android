@@ -7,6 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -79,18 +80,22 @@ internal constructor(
     passwords: BoardPasswords,
   ) : this(known, passwords, Dispatchers.IO)
 
-  /** For calls to boards: their `.local` names, the session cookies and the console's header. */
+  /**
+   * For calls to boards: their `.local` names, the session cookies and the console's header. A call
+   * the board refuses for want of a session signs in again with the saved password, once.
+   */
   val client: OkHttpClient =
     OkHttpClient.Builder()
       .dns(LocalDns(known))
       .cookieJar(SessionCookies())
+      // First, so its sign-in passes through the console's header too.
+      .addInterceptor(SignInAgain(known, passwords))
       .addInterceptor(ConsoleHeader)
       .callTimeout(TIMEOUT)
       .build()
 
   override suspend fun signIn(board: LocalBoard, password: String): BoardAccess {
-    val body = buildJsonObject { put("password", password) }.toString().toRequestBody(JSON)
-    val access = call(Request.Builder().url(board.url(SESSION_PATH)).post(body).build())
+    val access = call(sessionRequest(board.url(SESSION_PATH), password))
     if (access == BoardAccess.SignedIn) passwords.save(board.name, password)
     return access
   }
@@ -115,7 +120,15 @@ internal constructor(
     }
 }
 
-private fun LocalBoard.url(path: String) = "http://$host:$port$path"
+private fun LocalBoard.url(path: String) = baseUrl() + path
+
+/** Where the board serves its console and Control API: `http://<host>:<port>`. */
+internal fun LocalBoard.baseUrl() = "http://$host:$port"
+
+private fun sessionRequest(url: String, password: String): Request {
+  val body = buildJsonObject { put("password", password) }.toString().toRequestBody(JSON)
+  return Request.Builder().url(url).post(body).build()
+}
 
 private fun Response.access(): BoardAccess =
   when (code) {
@@ -130,6 +143,41 @@ private fun Response.access(): BoardAccess =
 private object ConsoleHeader : Interceptor {
   override fun intercept(chain: Interceptor.Chain): Response =
     chain.proceed(chain.request().newBuilder().header("X-Helios-Request", "1").build())
+}
+
+/**
+ * After a 401 from anything but the session itself, signs in to the board with its saved password
+ * and tries once more. Sessions end after 12 idle hours or when the board restarts (Helios LLD 13,
+ * section 4). OkHttp calls this on its own threads, so blocking on the password is fine.
+ */
+private class SignInAgain(private val known: KnownBoards, private val passwords: BoardPasswords) :
+  Interceptor {
+  override fun intercept(chain: Interceptor.Chain): Response {
+    val request = chain.request()
+    val response = chain.proceed(request)
+    val password =
+      response
+        .takeIf { it.code == HTTP_UNAUTHORIZED && request.url.encodedPath != SESSION_PATH }
+        ?.let { savedPassword(request.url.host) }
+    return if (password == null) response else signInAndRetry(chain, response, password)
+  }
+
+  private fun signInAndRetry(
+    chain: Interceptor.Chain,
+    refused: Response,
+    password: String,
+  ): Response {
+    val request = chain.request()
+    refused.close()
+    val session = request.url.newBuilder().encodedPath(SESSION_PATH).query(null).build()
+    val signIn = chain.proceed(sessionRequest(session.toString(), password))
+    if (signIn.access() != BoardAccess.SignedIn) return signIn
+    signIn.close()
+    return chain.proceed(request)
+  }
+
+  private fun savedPassword(host: String): String? =
+    known.byHost(host)?.let { board -> runBlocking { passwords.password(board.name) } }
 }
 
 /** Session cookies, by host, for this process only: the board forgets sessions on restart too. */

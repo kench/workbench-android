@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
   api(project(":core:auth"))
+  api(libs.okhttp)
   implementation(project(":contract:helios-control"))
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)
