@@ -15,6 +15,8 @@ data class CardInstance(
   val params: Map<String, String> = emptyMap(),
   val size: CardSize,
   val pinnedToGlance: Boolean = false,
+  /** Its template's label, such as the device's name, shown after the type's title. */
+  val label: String? = null,
 ) {
   companion object {
     /** A new card from [template] at [size]. */
@@ -24,6 +26,7 @@ data class CardInstance(
         typeId = template.typeId.value,
         params = template.params,
         size = size,
+        label = template.label,
       )
   }
 }

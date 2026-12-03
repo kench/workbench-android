@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="card_title_labelled">%1$s · %2$s</string>
     <string name="card_loading">Loading…</string>
     <string name="card_retry">Retry</string>
     <string name="card_updated">Updated %1$s</string>

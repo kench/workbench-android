@@ -43,7 +43,12 @@ fun <T> CardFrame(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Text(stringResource(card.type.title), style = MaterialTheme.typography.titleMedium)
+      val title = stringResource(card.type.title)
+      Text(
+        card.instance.label?.let { stringResource(R.string.card_title_labelled, title, it) }
+          ?: title,
+        style = MaterialTheme.typography.titleMedium,
+      )
       when (val state = card.state) {
         CardState.Loading -> Note(R.string.card_loading)
         is CardState.Unavailable ->

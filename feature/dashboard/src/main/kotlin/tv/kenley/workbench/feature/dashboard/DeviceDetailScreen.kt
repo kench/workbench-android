@@ -132,7 +132,7 @@ private fun <T> ReportCard(
 }
 
 @Composable
-private fun LocationReport(location: DeviceLocation, clock: Clock) {
+internal fun LocationReport(location: DeviceLocation, clock: Clock) {
   if (!location.gpsRunning) Message(R.string.location_gps_off)
   val fix = location.fix
   if (fix == null) {

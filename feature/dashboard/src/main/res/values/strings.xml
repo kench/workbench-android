@@ -17,6 +17,25 @@
     <string name="card_size_medium">medium</string>
     <string name="card_size_large">large</string>
     <string name="devices_title">Helios devices</string>
+    <string name="device_card_status">Device status</string>
+    <string name="device_card_location">Device location</string>
+    <string name="device_card_uplinks">Device uplinks</string>
+    <string name="device_card_streams">Device streams</string>
+    <string name="device_card_gone">This device isn\'t in your account any more.</string>
+    <string name="device_card_since">Since %1$s</string>
+    <string name="device_card_version">Helios %1$s</string>
+    <plurals name="device_card_uplinks">
+        <item quantity="one">%d uplink</item>
+        <item quantity="other">%d uplinks</item>
+    </plurals>
+    <plurals name="device_card_live">
+        <item quantity="one">%d live stream</item>
+        <item quantity="other">%d live streams</item>
+    </plurals>
+    <plurals name="device_card_streams_live">
+        <item quantity="one">%1$d of %2$d stream live</item>
+        <item quantity="other">%1$d of %2$d streams live</item>
+    </plurals>
     <string name="devices_not_signed_in">Sign in from Settings to see your devices.</string>
     <string name="devices_session_expired">Your session ended. Sign in again from Settings to update your devices.</string>
     <string name="devices_not_configured">Helios isn\'t set up in this build yet.</string>

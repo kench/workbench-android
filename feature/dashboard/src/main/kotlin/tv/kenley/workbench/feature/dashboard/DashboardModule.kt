@@ -12,4 +12,12 @@ import tv.kenley.workbench.core.card.CardType
 @InstallIn(SingletonComponent::class)
 internal interface DashboardModule {
   @Binds @IntoSet fun devicesOverview(card: DevicesOverviewCard): CardType<*>
+
+  @Binds @IntoSet fun deviceStatus(card: DeviceStatusCard): CardType<*>
+
+  @Binds @IntoSet fun deviceLocation(card: DeviceLocationCard): CardType<*>
+
+  @Binds @IntoSet fun deviceUplinks(card: DeviceUplinksCard): CardType<*>
+
+  @Binds @IntoSet fun deviceStreams(card: DeviceStreamsCard): CardType<*>
 }
