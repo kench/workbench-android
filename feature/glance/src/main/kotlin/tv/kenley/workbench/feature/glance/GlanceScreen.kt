@@ -36,18 +36,25 @@ private const val TWO_COLUMNS_DP = 400
 fun GlanceRoute(
   onOpen: (NavKey) -> Unit,
   modifier: Modifier = Modifier,
+  unfoldHint: Boolean = true,
   viewModel: GlanceViewModel = hiltViewModel(),
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  GlanceScreen(state, onOpen, modifier)
+  GlanceScreen(state, onOpen, modifier, unfoldHint)
 }
 
 /**
  * The pinned cards at their glance size, in larger type, in one column or two once the window is
- * wider than 400dp. Opening a card asks [onOpen] to show it on the main screen and says to unfold.
+ * wider than 400dp. Opening a card asks [onOpen] to show it on the main screen and, with
+ * [unfoldHint], says to unfold.
  */
 @Composable
-fun GlanceScreen(state: GlanceState, onOpen: (NavKey) -> Unit, modifier: Modifier = Modifier) {
+fun GlanceScreen(
+  state: GlanceState,
+  onOpen: (NavKey) -> Unit,
+  modifier: Modifier = Modifier,
+  unfoldHint: Boolean = true,
+) {
   var opened by rememberSaveable { mutableStateOf(false) }
   MaterialTheme(typography = MaterialTheme.typography.oneStepUp()) {
     BoxWithConstraints(
@@ -71,7 +78,7 @@ fun GlanceScreen(state: GlanceState, onOpen: (NavKey) -> Unit, modifier: Modifie
                 .Show(
                   onAction = { action ->
                     if (action is CardAction.Open) {
-                      opened = true
+                      opened = unfoldHint
                       onOpen(action.key)
                     }
                   },

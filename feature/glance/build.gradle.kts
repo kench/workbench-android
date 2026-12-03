@@ -3,6 +3,8 @@
 plugins { alias(libs.plugins.workbench.feature) }
 
 dependencies {
+  implementation(project(":core:datastore"))
+  implementation(libs.androidx.activity.compose)
   implementation(project(":core:auth"))
   implementation(project(":core:card"))
 }

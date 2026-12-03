@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tv.kenley.workbench.core.auth.AuthRepository
 import tv.kenley.workbench.core.auth.AuthState
+import tv.kenley.workbench.core.datastore.GlanceSettings
 import tv.kenley.workbench.core.local.BoardAccess
 import tv.kenley.workbench.core.local.BoardDiscovery
 import tv.kenley.workbench.core.local.BoardSearch
@@ -46,8 +47,21 @@ constructor(
   private val auth: AuthRepository,
   discovery: BoardDiscovery,
   private val sessions: BoardSessions,
+  private val glance: GlanceSettings,
 ) : ViewModel() {
   val authState: StateFlow<AuthState> = auth.state
+
+  /** Whether the glance screen shows on a second screen, such as the Thor's. */
+  val glanceOnSecondScreen: StateFlow<Boolean> =
+    glance.onSecondScreen.stateIn(
+      viewModelScope,
+      SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+      false,
+    )
+
+  fun setGlanceOnSecondScreen(on: Boolean) {
+    viewModelScope.launch { glance.setOnSecondScreen(on) }
+  }
 
   private val searches = MutableStateFlow(0)
 

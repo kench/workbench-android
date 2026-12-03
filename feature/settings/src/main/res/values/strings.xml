@@ -1,6 +1,9 @@
 <resources>
     <string name="settings_title">Settings</string>
     <string name="settings_account">Account</string>
+    <string name="settings_glance">Glance screen</string>
+    <string name="settings_glance_second_screen">Show on a second screen</string>
+    <string name="settings_glance_second_screen_detail">Pinned cards on a second built-in screen, such as the Ayn Thor\'s, while Workbench is open.</string>
     <string name="settings_account_loading">Checking your sign-in…</string>
     <string name="settings_account_not_configured">Sign-in isn\'t set up in this build yet.</string>
     <string name="settings_account_signed_out">Sign in to see your Helios devices on the dashboard.</string>
