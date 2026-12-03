@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glance_nothing_pinned">Pin cards from the dashboard to see them here.</string>
+    <string name="glance_unfold">Unfold your phone to see it.</string>
+</resources>

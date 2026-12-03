@@ -32,6 +32,7 @@ dependencies {
   implementation(project(":core:tool"))
   implementation(project(":core:ui"))
   implementation(project(":feature:dashboard"))
+  implementation(project(":feature:glance"))
   implementation(project(":feature:settings"))
   implementation(project(":feature:tool-sample"))
   implementation(project(":feature:tools"))

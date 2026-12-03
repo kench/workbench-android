@@ -64,6 +64,17 @@ class CardFrameTest {
   }
 
   @Test
+  fun atSize_drawsTheCardAtThatSize() {
+    composeTestRule.setContent {
+      PlacedCard(card("a", size = CardSize.Large), type, CardState.Ready("hi", null))
+        .atSize(CardSize.Small)
+        .Show(onAction = {})
+    }
+
+    composeTestRule.onNodeWithText("hi at Small").assertExists()
+  }
+
+  @Test
   fun defaultNoticeTexts_coverEveryNotice() {
     var notice by mutableStateOf(CardNotice.SessionExpired)
     composeTestRule.setContent {
