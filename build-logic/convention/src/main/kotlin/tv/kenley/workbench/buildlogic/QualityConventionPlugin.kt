@@ -68,6 +68,9 @@ class QualityConventionPlugin : Plugin<Project> {
               // Listens to the system's DisplayManager, which Robolectric can't attach a secure
               // second screen to. secondScreen(), which picks the screen, is tested.
               classes("tv.kenley.workbench.feature.glance.AndroidDisplays*")
+              // Sends through the Pebble app, which Robolectric doesn't have. WatchBridge, which
+              // decides what to send, is tested with a fake WatchSender.
+              classes("tv.kenley.workbench.pebble.PebbleKitSender*")
             }
           }
           variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }

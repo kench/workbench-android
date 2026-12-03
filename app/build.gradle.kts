@@ -36,6 +36,7 @@ dependencies {
   implementation(project(":feature:settings"))
   implementation(project(":feature:tool-sample"))
   implementation(project(":feature:tools"))
+  implementation(project(":pebble"))
   implementation(project(":widget"))
 
   implementation(libs.androidx.core.ktx)
