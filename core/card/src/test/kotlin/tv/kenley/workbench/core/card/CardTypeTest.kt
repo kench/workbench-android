@@ -35,13 +35,15 @@ class CardTypeTest {
 
   @Test
   fun newCards_takeTheTemplatesTypeAndParams() {
-    val template = CardTemplate(CardTypeId("helios.device-status"), mapOf("deviceId" to "d-1"))
+    val template =
+      CardTemplate(CardTypeId("helios.device-status"), mapOf("deviceId" to "d-1"), "pocket")
 
     val first = CardInstance.of(template, CardSize.Small)
     val second = CardInstance.of(template, CardSize.Small)
 
     assertEquals("helios.device-status", first.typeId)
     assertEquals(mapOf("deviceId" to "d-1"), first.params)
+    assertEquals("pocket", first.label)
     assertFalse(first.pinnedToGlance)
     assertNotEquals(first.instanceId, second.instanceId)
   }

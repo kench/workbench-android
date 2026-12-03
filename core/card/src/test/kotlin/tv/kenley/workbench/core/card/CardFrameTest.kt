@@ -67,8 +67,11 @@ class CardFrameTest {
   fun defaultNoticeTexts_coverEveryNotice() {
     var notice by mutableStateOf(CardNotice.SessionExpired)
     composeTestRule.setContent {
-      PlacedCard(card("a"), type, CardState.Unavailable(notice)).Show(onAction = {})
+      PlacedCard(card("a").copy(label = "pocket"), type, CardState.Unavailable(notice))
+        .Show(onAction = {})
     }
+
+    composeTestRule.onNodeWithText(" · pocket", substring = true).assertExists()
 
     composeTestRule
       .onNodeWithText("Your session ended. Sign in again from Settings to update this.")
