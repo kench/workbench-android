@@ -19,6 +19,7 @@ import tv.kenley.workbench.core.network.DeviceSource
 import tv.kenley.workbench.core.network.DeviceStreams
 import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.network.HeliosDevice
+import tv.kenley.workbench.core.network.StreamControl
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoardLinksTest {
@@ -27,6 +28,12 @@ class BoardLinksTest {
   private val spare = board("spare")
   private val search = MutableStateFlow<BoardSearch>(BoardSearch.Found(emptyList()))
   private val sessions = FakeSessions()
+  private val streams =
+    object : StreamControl {
+      override suspend fun start(deviceId: String, streamId: String) = ApiResult.Success(Unit)
+
+      override suspend fun stop(deviceId: String, streamId: String) = ApiResult.Success(Unit)
+    }
   private val sources =
     mapOf(
       pocket to BoardSource(ApiResult.Success(listOf(device("d-pocket")))),
@@ -39,7 +46,12 @@ class BoardLinksTest {
     }
 
   private fun TestScope.links() =
-    HttpBoardLinks(discovery, sessions, { sources.getValue(it) }, backgroundScope)
+    HttpBoardLinks(
+      discovery,
+      sessions,
+      { BoardApi(sources.getValue(it), streams) },
+      backgroundScope,
+    )
 
   @Test
   fun signedInBoards_areLinkedToTheirDevices() = runTest {
@@ -50,7 +62,9 @@ class BoardLinksTest {
     // The backpack didn't answer, and there's no password for the spare.
     assertEquals(mapOf("d-pocket" to pocket), links.linked.first { it.isNotEmpty() })
     assertSame(sources.getValue(pocket), links.sourceFor("d-pocket"))
+    assertSame(streams, links.streamsFor("d-pocket"))
     assertNull(links.sourceFor("d-spare"))
+    assertNull(links.streamsFor("d-spare"))
   }
 
   @Test

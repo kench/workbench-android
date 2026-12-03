@@ -29,7 +29,9 @@ data class IdentityConfig(
         clientId = "go96075nok4b6i8u360agf7kt",
         redirectUri = "tv.kenley.workbench:/oauth2redirect",
         postLogoutRedirectUri = "tv.kenley.workbench:/signedout",
-        scopes = listOf("openid", "$HELIOS_CONTROL/read"),
+        // write starts and stops streams. A session from before it was asked for lacks it, and the
+        // Control API refuses its changes with 403 until the person signs in again.
+        scopes = listOf("openid", "$HELIOS_CONTROL/read", "$HELIOS_CONTROL/write"),
         resource = HELIOS_CONTROL,
       )
   }

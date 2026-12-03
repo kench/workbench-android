@@ -118,6 +118,20 @@ class FakeDeviceDetailRepository(
       ?: ApiResult.Success(Unit)
   }
 
+  var change: ApiResult<Unit> = ApiResult.Success(Unit)
+  val changes = mutableListOf<String>()
+
+  override suspend fun changeStream(
+    owner: String,
+    deviceId: String,
+    streamId: String,
+    live: Boolean,
+  ): ApiResult<Unit> {
+    changes += "${if (live) "start" else "stop"}:$deviceId/$streamId"
+    gate?.await()
+    return change
+  }
+
   private fun <T> Cached<T?>.after(result: ApiResult<T>, owner: String): Cached<T?> =
     when (result) {
       is ApiResult.Success -> Cached(result.value, owner, refreshedAt, null)

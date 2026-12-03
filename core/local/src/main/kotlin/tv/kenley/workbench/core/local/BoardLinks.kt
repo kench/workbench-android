@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import tv.kenley.workbench.core.network.ApiResult
 import tv.kenley.workbench.core.network.DeviceSource
+import tv.kenley.workbench.core.network.StreamControl
 import tv.kenley.workbench.core.network.controlApiSource
+import tv.kenley.workbench.core.network.controlApiStreams
 
 /** Boards on this network, linked to the Helios devices they are (step 3 of local control). */
 interface BoardLinks {
@@ -32,10 +34,16 @@ interface BoardLinks {
 
   /** Reads [deviceId]'s reports from its board, while [linked] is collected and has it. */
   fun sourceFor(deviceId: String): DeviceSource?
+
+  /** Starts and stops [deviceId]'s streams on its board, while [linked] is collected and has it. */
+  fun streamsFor(deviceId: String): StreamControl?
 }
 
-/** A board and the source reading from it. */
-private class Link(val board: LocalBoard, val source: DeviceSource)
+/** What Workbench reaches a board's Control API through. */
+internal class BoardApi(val source: DeviceSource, val streams: StreamControl)
+
+/** A board and its Control API. */
+private class Link(val board: LocalBoard, val api: BoardApi)
 
 /**
  * Links each board by asking it which device it is: its local Control API lists just that one (`GET
@@ -47,7 +55,7 @@ internal class HttpBoardLinks
 internal constructor(
   discovery: BoardDiscovery,
   private val sessions: BoardSessions,
-  private val sourceOf: (LocalBoard) -> DeviceSource,
+  private val apiOf: (LocalBoard) -> BoardApi,
   scope: CoroutineScope,
 ) : BoardLinks {
   @Inject
@@ -57,7 +65,12 @@ internal constructor(
   ) : this(
     discovery,
     sessions,
-    { board -> controlApiSource(board.baseUrl(), sessions.client) },
+    { board ->
+      BoardApi(
+        controlApiSource(board.baseUrl(), sessions.client),
+        controlApiStreams(board.baseUrl(), sessions.client),
+      )
+    },
     CoroutineScope(SupervisorJob() + Dispatchers.Default),
   )
 
@@ -73,15 +86,17 @@ internal constructor(
       .distinctUntilChanged()
       .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
-  override fun sourceFor(deviceId: String): DeviceSource? = current.value[deviceId]?.source
+  override fun sourceFor(deviceId: String): DeviceSource? = current.value[deviceId]?.api?.source
+
+  override fun streamsFor(deviceId: String): StreamControl? = current.value[deviceId]?.api?.streams
 
   private suspend fun link(boards: List<LocalBoard>): Map<String, Link> = coroutineScope {
     boards.map { board -> async { link(board) } }.awaitAll().flatten().toMap()
   }
 
   private suspend fun link(board: LocalBoard): List<Pair<String, Link>> {
-    val source = sourceOf(board)
-    val devices = if (sessions.check(board) == BoardAccess.SignedIn) source.devices() else null
-    return (devices as? ApiResult.Success)?.value.orEmpty().map { it.id to Link(board, source) }
+    val api = apiOf(board)
+    val devices = if (sessions.check(board) == BoardAccess.SignedIn) api.source.devices() else null
+    return (devices as? ApiResult.Success)?.value.orEmpty().map { it.id to Link(board, api) }
   }
 }

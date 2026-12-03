@@ -4,12 +4,18 @@ import android.text.format.DateUtils
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Clock
 import java.time.Duration
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +53,62 @@ class StreamsReportTest {
       lastError = null,
       recording = recording,
     )
+
+  @Test
+  fun startsAtOnce_butAsksBeforeStopping() {
+    val changes = mutableListOf<String>()
+    var change by mutableStateOf(StreamChange())
+    var streams by mutableStateOf(DeviceStreams(listOf(stream(State.Stopped, wantedLive = false))))
+    composeTestRule.setContent {
+      StreamsReport(streams, clock, change) { id, live -> changes += "$id:$live" }
+    }
+
+    composeTestRule.onNodeWithText("Start").performClick()
+    assertEquals(listOf("pocket:true"), changes)
+
+    change = StreamChange("pocket")
+    composeTestRule.onNodeWithText("Starting…").assertIsNotEnabled()
+
+    change = StreamChange()
+    streams = DeviceStreams(listOf(stream()))
+    composeTestRule.onNodeWithText("Stop").performClick()
+    composeTestRule.onNodeWithText("Stop pocket?").assertExists()
+    composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+    composeTestRule.onNodeWithText("Stop pocket?").assertDoesNotExist()
+    assertEquals(listOf("pocket:true"), changes)
+
+    composeTestRule.onNodeWithText("Stop").performClick()
+    composeTestRule.onNode(hasText("Stop") and hasAnyAncestor(isDialog())).performClick()
+    assertEquals(listOf("pocket:true", "pocket:false"), changes)
+
+    change = StreamChange("pocket")
+    composeTestRule.onNodeWithText("Stopping…").assertIsNotEnabled()
+  }
+
+  @Test
+  fun saysWhyAChangeFailed() {
+    var error by mutableStateOf(StreamChangeError.SignInAgain)
+    composeTestRule.setContent {
+      StreamsReport(DeviceStreams(emptyList()), clock, StreamChange(error = error)) { _, _ -> }
+    }
+
+    composeTestRule
+      .onNodeWithText("Sign in again from Settings to start and stop streams.")
+      .assertExists()
+    error = StreamChangeError.Refused
+    composeTestRule.onNodeWithText("The device refused the change.").assertExists()
+    error = StreamChangeError.Offline
+    composeTestRule.onNodeWithText("Couldn't reach the device. Try again.").assertExists()
+    error = StreamChangeError.Failed
+    composeTestRule.onNodeWithText("The change didn't go through. Try again.").assertExists()
+  }
+
+  @Test
+  fun withoutControl_hasNoButtons() {
+    composeTestRule.setContent { StreamsReport(DeviceStreams(listOf(stream())), clock) }
+
+    composeTestRule.onNodeWithText("Stop").assertDoesNotExist()
+  }
 
   @Test
   fun showsALiveStreamInFull() {

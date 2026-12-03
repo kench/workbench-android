@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,6 +24,7 @@ import tv.kenley.workbench.core.network.DeviceUplinks
 import tv.kenley.workbench.core.testing.MainDispatcherRule
 import tv.kenley.workbench.feature.dashboard.DevicesCardState.Notice
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceDetailViewModelTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
@@ -77,6 +80,57 @@ class DeviceDetailViewModelTest {
       ),
       reports.refreshes,
     )
+  }
+
+  @Test
+  fun changeStream_showsProgress_thenLooksAgainOnceItSettles() = runTest {
+    auth.state.value = signedIn
+    val viewModel = viewModel()
+
+    viewModel.state.test {
+      expectMostRecentItem()
+      reports.gate = CompletableDeferred()
+      viewModel.changeStream("main", live = true)
+      assertEquals(StreamChange("main"), expectMostRecentItem().change)
+
+      // One change at a time.
+      viewModel.changeStream("backup", live = true)
+      reports.gate?.complete(Unit)
+      assertEquals(StreamChange(), expectMostRecentItem().change)
+      advanceTimeBy(5_001)
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertEquals(listOf("start:d-t-1/main"), reports.changes)
+    assertEquals(Triple("person-1", "d-t-1", Duration.ZERO), reports.refreshes.last())
+  }
+
+  @Test
+  fun changeStream_failure_saysWhy() = runTest {
+    auth.state.value = signedIn
+    val viewModel = viewModel()
+    val cases =
+      mapOf(
+        ApiError.Http(403, null) to StreamChangeError.SignInAgain,
+        ApiError.NotSignedIn to StreamChangeError.SignInAgain,
+        ApiError.Http(409, "StreamChangeRefused") to StreamChangeError.Refused,
+        ApiError.Offline to StreamChangeError.Offline,
+        ApiError.Http(500, null) to StreamChangeError.Failed,
+      )
+
+    viewModel.state.test {
+      for ((error, expected) in cases) {
+        reports.change = ApiResult.Failure(error)
+        viewModel.changeStream("main", live = false)
+        assertEquals(StreamChange(error = expected), expectMostRecentItem().change)
+      }
+    }
+  }
+
+  @Test
+  fun changeStream_signedOut_doesNothing() = runTest {
+    viewModel().changeStream("main", live = true)
+
+    assertEquals(emptyList<String>(), reports.changes)
   }
 
   @Test

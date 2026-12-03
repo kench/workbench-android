@@ -70,6 +70,17 @@
     <string name="uplink_bond_other">In %1$s</string>
     <string name="streams_title">Streams</string>
     <string name="streams_empty">No streams set up.</string>
+    <string name="stream_action_start">Start</string>
+    <string name="stream_action_stop">Stop</string>
+    <string name="stream_action_starting">Starting…</string>
+    <string name="stream_action_stopping">Stopping…</string>
+    <string name="stream_stop_title">Stop %1$s?</string>
+    <string name="stream_stop_text">Viewers lose the stream until it\'s started again.</string>
+    <string name="stream_stop_cancel">Cancel</string>
+    <string name="stream_change_sign_in">Sign in again from Settings to start and stop streams.</string>
+    <string name="stream_change_refused">The device refused the change.</string>
+    <string name="stream_change_offline">Couldn\'t reach the device. Try again.</string>
+    <string name="stream_change_failed">The change didn\'t go through. Try again.</string>
     <string name="stream_not_reported">Not reported</string>
     <string name="stream_stopped">Stopped</string>
     <string name="stream_waiting">Waiting for input</string>

@@ -34,7 +34,9 @@ class DeviceDetailRepositoryTest {
   private val source = FakeDeviceSource()
   private val clock = TestClock(now)
   private val boards = FakeBoardLinks()
-  private val repository = CachedDeviceDetailRepository(database.heliosDao(), source, boards, clock)
+  private val cloudStreams = FakeStreamControl()
+  private val repository =
+    CachedDeviceDetailRepository(database.heliosDao(), source, cloudStreams, boards, clock)
   private val uplinks =
     DeviceUplinks(
       listOf(
@@ -103,6 +105,50 @@ class DeviceDetailRepositoryTest {
 
     assertEquals(sampleLocation(), repository.location(DEVICE).first().value)
     assertEquals(listOf("location:d-1"), source.reportCalls)
+  }
+
+  @Test
+  fun changeStream_throughTheBoard_refreshesTheStreams() = runTest {
+    val board = FakeStreamControl()
+    boards.streams[DEVICE] = board
+
+    assertEquals(ApiResult.Success(Unit), repository.changeStream(PERSON, DEVICE, "main", true))
+
+    assertEquals(listOf("start:d-1/main"), board.calls)
+    assertEquals(emptyList<String>(), cloudStreams.calls)
+    assertEquals(listOf("streams:d-1"), source.reportCalls)
+    assertEquals(now, repository.streams(DEVICE).first().fetchedAt)
+  }
+
+  @Test
+  fun changeStream_boardDoesntAnswer_goesThroughTheCloud() = runTest {
+    boards.streams[DEVICE] = FakeStreamControl(ApiResult.Failure(ApiError.Offline))
+
+    assertEquals(ApiResult.Success(Unit), repository.changeStream(PERSON, DEVICE, "main", false))
+
+    assertEquals(listOf("stop:d-1/main"), cloudStreams.calls)
+  }
+
+  @Test
+  fun changeStream_refused_isNotRetriedOrRefreshed() = runTest {
+    val refused = ApiResult.Failure(ApiError.Http(409, "StreamChangeRefused"))
+    boards.streams[DEVICE] = FakeStreamControl(refused)
+
+    assertEquals(refused, repository.changeStream(PERSON, DEVICE, "main", true))
+
+    assertEquals(emptyList<String>(), cloudStreams.calls)
+    assertEquals(emptyList<String>(), source.reportCalls)
+  }
+
+  @Test
+  fun changeStream_withoutABoard_goesThroughTheCloud() = runTest {
+    cloudStreams.result = ApiResult.Failure(ApiError.Http(403, null))
+
+    assertEquals(
+      ApiResult.Failure(ApiError.Http(403, null)),
+      repository.changeStream(PERSON, DEVICE, "main", true),
+    )
+    assertEquals(listOf("start:d-1/main"), cloudStreams.calls)
   }
 
   @Test
