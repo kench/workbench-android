@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Clock
 import java.time.Instant
 import kotlin.math.roundToInt
+import tv.kenley.workbench.core.card.UpdatedAt
 import tv.kenley.workbench.core.network.DeviceLocation
 import tv.kenley.workbench.core.network.GpsFix
 import tv.kenley.workbench.core.ui.WorkbenchScreen

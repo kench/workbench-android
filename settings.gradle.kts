@@ -36,6 +36,7 @@ rootProject.name = "Workbench"
 include(":app")
 include(":contract:helios-control")
 include(":core:auth")
+include(":core:card")
 include(":core:data")
 include(":core:datastore")
 include(":core:local")

@@ -12,6 +12,6 @@ import kotlinx.serialization.Serializable
 
 /** Adds the dashboard's screens to the app's entry provider. [navigate] opens a screen. */
 fun EntryProviderScope<NavKey>.dashboardEntries(navigate: (NavKey) -> Unit) {
-  entry<DashboardKey> { DashboardRoute(onOpenDevice = { navigate(DeviceDetailKey(it)) }) }
+  entry<DashboardKey> { DashboardRoute(onOpen = navigate) }
   entry<DeviceDetailKey> { DeviceDetailRoute(it) }
 }

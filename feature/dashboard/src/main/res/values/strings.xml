@@ -1,17 +1,30 @@
 <resources>
     <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_refresh">Refresh</string>
+    <string name="dashboard_edit">Edit</string>
+    <string name="dashboard_done">Done</string>
+    <string name="dashboard_empty">No cards. Tap Edit to add some.</string>
+    <string name="dashboard_add">Add a card</string>
+    <string name="dashboard_cancel">Cancel</string>
+    <string name="dashboard_card_for">%1$s: %2$s</string>
+    <string name="dashboard_move_up">Up</string>
+    <string name="dashboard_move_down">Down</string>
+    <string name="dashboard_size">Size: %1$s</string>
+    <string name="dashboard_pin">Pin to glance</string>
+    <string name="dashboard_unpin">Unpin</string>
+    <string name="dashboard_remove">Remove</string>
+    <string name="card_size_small">small</string>
+    <string name="card_size_medium">medium</string>
+    <string name="card_size_large">large</string>
     <string name="devices_title">Helios devices</string>
-    <string name="devices_loading">Loading your devices…</string>
     <string name="devices_not_signed_in">Sign in from Settings to see your devices.</string>
     <string name="devices_session_expired">Your session ended. Sign in again from Settings to update your devices.</string>
     <string name="devices_not_configured">Helios isn\'t set up in this build yet.</string>
     <string name="devices_offline">Couldn\'t reach Helios. Check your connection.</string>
     <string name="devices_failed">Helios didn\'t answer as expected.</string>
-    <string name="devices_retry">Retry</string>
     <string name="devices_empty">No devices yet.</string>
     <string name="devices_refreshing">Updating…</string>
     <!-- %1$s is a relative time, such as "5 minutes ago". -->
-    <string name="devices_updated">Updated %1$s</string>
     <plurals name="devices_summary">
         <item quantity="one">%1$d of %2$d device online</item>
         <item quantity="other">%1$d of %2$d devices online</item>

@@ -12,6 +12,8 @@ Workbench: a Kotlin and Compose Android app (`tv.kenley.workbench`, min SDK 31).
   `:core:network` wraps it. `AdaptSmithySpecTask` (build-logic) rewrites Smithy unions and empty
   structures in the document before generation, so the client can decode them.
 - A tool is a `:feature:tool-*` module that binds a `Tool` (`:core:tool`) with `@IntoSet`.
+- A dashboard card is a `CardType` (`:core:card`) bound with `@IntoSet` as `CardType<*>`. The
+  dashboard layout is saved by `DashboardLayout`; cards draw only their data, in `CardFrame`.
 - `build-logic/` has the convention plugins (`workbench.feature`, `workbench.hilt`, ...). Shared
   build settings go there, not in module build files.
 
