@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown on the watch: short, plain text. -->
+    <string name="watch_sign_in">Sign in to Workbench on your phone.</string>
+    <string name="watch_sign_in_again">Sign in to Workbench again on your phone to start and stop streams.</string>
+    <string name="watch_offline">Couldn\'t reach Helios. Check your phone\'s connection.</string>
+    <string name="watch_refused">The device refused the change.</string>
+    <string name="watch_failed">That didn\'t work. Try again.</string>
+</resources>
