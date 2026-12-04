@@ -19,6 +19,8 @@ internal data class DeviceEntity(
   /** Epoch milliseconds. */
   @ColumnInfo(name = "connection_changed_at") val connectionChangedAt: Long?,
   @ColumnInfo(name = "helios_version") val heliosVersion: String?,
+  /** Its name for people, if it has one (added in version 3). */
+  val name: String? = null,
 )
 
 /**
@@ -56,6 +58,7 @@ internal fun HeliosDevice.toEntity() =
   DeviceEntity(
     id = id,
     thingName = thingName,
+    name = name,
     role = role.name,
     enabled = enabled,
     connected = connected,
@@ -67,6 +70,7 @@ internal fun DeviceEntity.toDevice() =
   HeliosDevice(
     id = id,
     thingName = thingName,
+    name = name,
     role = HeliosDevice.Role.entries.firstOrNull { it.name == role } ?: HeliosDevice.Role.Unknown,
     enabled = enabled,
     connected = connected,

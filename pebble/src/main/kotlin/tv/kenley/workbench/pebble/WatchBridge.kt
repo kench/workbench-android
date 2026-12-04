@@ -140,7 +140,7 @@ internal constructor(
         details.refresh(owner, device.id, DeviceRepository.FRESH_FOR)
         val streams = details.streams(device.id).first()
         val mine = streams.value.takeIf { streams.owner == owner }?.streams.orEmpty()
-        mine.map { Row(device.id, it.id, "${device.thingName} · ${it.id}", it) }
+        mine.map { Row(device.id, it.id, "${device.label} · ${it.id}", it) }
       }
       .take(P.MAX_STREAMS)
   }

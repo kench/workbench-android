@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Suppress("TooManyFunctions")
 @Dao
 internal interface HeliosDao {
-  @Query("SELECT * FROM helios_device ORDER BY thing_name") fun devices(): Flow<List<DeviceEntity>>
+  /** The devices in the order people see them: by name, or thing name when there's none. */
+  @Query("SELECT * FROM helios_device ORDER BY COALESCE(name, thing_name) COLLATE NOCASE")
+  fun devices(): Flow<List<DeviceEntity>>
 
   @Query("SELECT * FROM sync_state WHERE `key` = :key")
   fun syncState(key: String): Flow<SyncStateEntity?>

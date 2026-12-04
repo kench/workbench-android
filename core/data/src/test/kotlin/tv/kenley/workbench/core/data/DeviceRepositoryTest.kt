@@ -56,6 +56,17 @@ class DeviceRepositoryTest {
   }
 
   @Test
+  fun refresh_keepsNamesAndOrdersByThem() = runTest {
+    val orange = device("t-a").copy(name = "Orange Pi")
+    val scanner = device("t-z").copy(name = "check-in scanner")
+    source.result = ApiResult.Success(listOf(orange, device("t-m"), scanner))
+
+    assertEquals(ApiResult.Success(Unit), repository.refresh(PERSON))
+
+    assertEquals(listOf(scanner, orange, device("t-m")), repository.devices.first().value)
+  }
+
+  @Test
   fun refresh_dropsDevicesTheApiNoLongerLists() = runTest {
     source.result = ApiResult.Success(listOf(device("t-a"), device("t-b")))
     repository.refresh(PERSON)

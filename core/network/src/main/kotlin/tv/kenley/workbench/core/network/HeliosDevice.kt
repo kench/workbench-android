@@ -12,7 +12,13 @@ data class HeliosDevice(
   val connected: Boolean?,
   val connectionChangedAt: Instant?,
   val heliosVersion: String?,
+  /** Its name for people, if it has one: a label, not an identifier (two devices may share one). */
+  val name: String? = null,
 ) {
+  /** What to call it: its name, or its thing name when it has none. */
+  val label: String
+    get() = name ?: thingName
+
   enum class Role {
     Scanner,
     Transcoder,

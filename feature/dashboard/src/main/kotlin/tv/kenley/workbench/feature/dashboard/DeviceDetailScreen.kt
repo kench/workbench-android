@@ -61,7 +61,7 @@ fun DeviceDetailScreen(
   onChangeStream: (streamId: String, live: Boolean) -> Unit = { _, _ -> },
   clock: Clock = Clock.systemDefaultZone(),
 ) {
-  WorkbenchScreen(title = state.device?.thingName ?: state.deviceId, modifier = modifier) {
+  WorkbenchScreen(title = state.device?.label ?: state.deviceId, modifier = modifier) {
     Column(
       modifier = Modifier.verticalScroll(rememberScrollState()),
       verticalArrangement = Arrangement.spacedBy(16.dp),
