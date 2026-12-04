@@ -94,7 +94,7 @@ internal constructor(
   fun received(message: PebbleDictionary): Job = scope.launch { handle(message) }
 
   internal suspend fun handle(message: PebbleDictionary) {
-    val command = (message[P.COMMAND] as? PebbleDictionaryItem.UInt8)?.value?.toInt()
+    val command = message[P.COMMAND]?.number()
     val deviceId = (message[P.DEVICE_ID] as? PebbleDictionaryItem.Text)?.value
     val streamId = (message[P.STREAM_ID] as? PebbleDictionaryItem.Text)?.value
     when {
@@ -184,6 +184,21 @@ internal constructor(
       )
   }
 }
+
+/**
+ * An integer from the watch, whatever its width. The Pebble app doesn't keep the width the watch
+ * wrote: the Core Devices app hands every unsigned integer over as a UInt32.
+ */
+internal fun PebbleDictionaryItem.number(): Int? =
+  when (this) {
+    is PebbleDictionaryItem.UInt8 -> value.toInt()
+    is PebbleDictionaryItem.UInt16 -> value.toInt()
+    is PebbleDictionaryItem.UInt32 -> value.toInt()
+    is PebbleDictionaryItem.Int8 -> value.toInt()
+    is PebbleDictionaryItem.Int16 -> value.toInt()
+    is PebbleDictionaryItem.Int32 -> value
+    else -> null
+  }
 
 internal fun HeliosStream.State?.watchState(): Int =
   when (this) {

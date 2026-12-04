@@ -65,7 +65,8 @@ class WatchBridgeTest {
 
   private fun command(command: Int, device: String? = null, stream: String? = null) =
     buildMap<UInt, PebbleDictionaryItem> {
-      put(P.COMMAND, PebbleDictionaryItem.UInt8(command))
+      // As the Core Devices Pebble app delivers it: every unsigned integer as a UInt32.
+      put(P.COMMAND, PebbleDictionaryItem.UInt32(command.toUInt()))
       device?.let { put(P.DEVICE_ID, PebbleDictionaryItem.Text(it)) }
       stream?.let { put(P.STREAM_ID, PebbleDictionaryItem.Text(it)) }
     }
@@ -76,6 +77,17 @@ class WatchBridgeTest {
 
   private fun PebbleDictionary.number(key: UInt) =
     (this[key] as PebbleDictionaryItem.UInt8).value.toInt()
+
+  @Test
+  fun number_readsEveryIntegerWidth() {
+    assertEquals(1, PebbleDictionaryItem.UInt8(1).number())
+    assertEquals(2, PebbleDictionaryItem.UInt16(2.toUShort()).number())
+    assertEquals(3, PebbleDictionaryItem.UInt32(3u).number())
+    assertEquals(-1, PebbleDictionaryItem.Int8((-1).toByte()).number())
+    assertEquals(-2, PebbleDictionaryItem.Int16((-2).toShort()).number())
+    assertEquals(-3, PebbleDictionaryItem.Int32(-3).number())
+    assertEquals(null, PebbleDictionaryItem.Text("1").number())
+  }
 
   @Test
   fun list_sendsEveryStreamOfEveryDevice() = runTest {
