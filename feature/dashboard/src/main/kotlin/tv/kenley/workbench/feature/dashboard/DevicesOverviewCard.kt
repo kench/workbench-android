@@ -78,7 +78,7 @@ constructor(private val auth: AuthRepository, private val devices: DeviceReposit
           data.take(WIDGET_DEVICES).map {
             resources.getString(
               R.string.detail_summary,
-              it.thingName,
+              it.label,
               resources.getString(it.statusText()),
             )
           }
@@ -117,7 +117,7 @@ private fun DeviceRow(device: HeliosDevice, onOpen: () -> Unit) {
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
     Column {
-      Text(device.thingName, style = MaterialTheme.typography.bodyMedium)
+      Text(device.label, style = MaterialTheme.typography.bodyMedium)
       Text(stringResource(device.role.text()), style = MaterialTheme.typography.bodySmall)
     }
     Text(stringResource(device.statusText()), style = MaterialTheme.typography.labelLarge)

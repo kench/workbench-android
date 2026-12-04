@@ -72,7 +72,7 @@ internal abstract class DeviceCard<T>(
   override fun templates(): Flow<List<CardTemplate>> =
     combine(auth.state, devices.devices) { auth, cache ->
       cache.visibleTo(auth, refreshing = false).value.orEmpty().map {
-        CardTemplate(id, mapOf(DEVICE_ID to it.id), it.thingName)
+        CardTemplate(id, mapOf(DEVICE_ID to it.id), it.label)
       }
     }
 

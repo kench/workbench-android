@@ -66,6 +66,24 @@ class DeviceSourceTest {
   }
 
   @Test
+  fun devices_readsNamesAndSortsByWhatTheyreCalled() = runTest {
+    server.enqueue(
+      json(
+        """{"devices":[
+        {"deviceId":"d-1","thingName":"t-a","name":"raspberry Pi","role":"transcoder","status":"active"},
+        {"deviceId":"d-2","thingName":"t-z","role":"transcoder","status":"active"},
+        {"deviceId":"d-3","thingName":"t-b","name":"Check-in scanner","role":"scanner","status":"active"}
+        ]}""",
+      ),
+    )
+
+    val devices = (source.devices() as ApiResult.Success).value
+
+    assertEquals(listOf("Check-in scanner", "raspberry Pi", "t-z"), devices.map { it.label })
+    assertEquals(listOf("Check-in scanner", "raspberry Pi", null), devices.map { it.name })
+  }
+
+  @Test
   fun devices_newRoleFromANewerServer_isUnknown() = runTest {
     server.enqueue(
       json(

@@ -72,6 +72,16 @@ class DeviceCardsTest {
   }
 
   @Test
+  fun templates_useTheDevicesName() = runTest {
+    devices.cache(listOf(device("t-1").copy(name = "Orange Pi")))
+
+    assertEquals(
+      listOf(CardTemplate(DEVICE_STREAMS, mapOf(DEVICE_ID to "d-t-1"), "Orange Pi")),
+      streamsCard.templates().first(),
+    )
+  }
+
+  @Test
   fun status_findsTheDeviceAndCountsItsReports() = runTest {
     assertEquals(CardState.Loading, status.state(instance()).first())
 

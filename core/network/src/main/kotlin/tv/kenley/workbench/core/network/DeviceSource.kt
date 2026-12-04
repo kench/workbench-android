@@ -71,7 +71,7 @@ constructor(private val api: DefaultApi, @HeliosControlConfigured private val co
       nextToken = page.nextToken
       pages++
     } while (nextToken != null && pages < MAX_PAGES)
-    return devices.sortedBy { it.thingName }
+    return devices.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
   }
 }
 
@@ -79,6 +79,7 @@ private fun DeviceSummary.toHeliosDevice() =
   HeliosDevice(
     id = deviceId,
     thingName = thingName,
+    name = name,
     role =
       when (role) {
         DeviceRole.SCANNER -> HeliosDevice.Role.Scanner
