@@ -66,7 +66,8 @@ internal class NsdBoardDiscovery @Inject constructor(@ApplicationContext context
     }
     awaitClose {
       found.close()
-      runCatching { nsd.stopServiceDiscovery(listener) }
+      // Already stopped, if it failed to start: nothing to undo.
+      val _ = runCatching { nsd.stopServiceDiscovery(listener) }
     }
   }
 
@@ -94,7 +95,7 @@ internal class NsdBoardDiscovery @Inject constructor(@ApplicationContext context
             if (continuation.isActive) {
               continuation.resume(Resolved(resolved.port, resolved.hostAddresses))
             }
-            runCatching { nsd.unregisterServiceInfoCallback(this) }
+            val _ = runCatching { nsd.unregisterServiceInfoCallback(this) }
           }
 
           override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
@@ -107,7 +108,7 @@ internal class NsdBoardDiscovery @Inject constructor(@ApplicationContext context
         }
       nsd.registerServiceInfoCallback(info, executor, callback)
       continuation.invokeOnCancellation {
-        runCatching { nsd.unregisterServiceInfoCallback(callback) }
+        val _ = runCatching { nsd.unregisterServiceInfoCallback(callback) }
       }
     }
 

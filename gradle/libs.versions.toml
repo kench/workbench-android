@@ -68,6 +68,8 @@ androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifec
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "dagger" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "dagger" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "dagger" }
+# Read by Dagger's processor: kept at the Kotlin version so it can read new metadata.
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }

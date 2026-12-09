@@ -15,6 +15,13 @@ class HiltConventionPlugin : Plugin<Project> {
         add("ksp", libs.lib("hilt-compiler"))
         add("testImplementation", libs.lib("hilt-android-testing"))
         add("kspTest", libs.lib("hilt-compiler"))
+        // Dagger reads Kotlin metadata with the kotlin-metadata-jvm it ships with, which can
+        // lag behind the Kotlin compiler: a newer Kotlin writes metadata it refuses. Its
+        // processor gets the one matching our Kotlin (google/dagger#5415).
+        constraints {
+          add("ksp", libs.lib("kotlin-metadata-jvm"))
+          add("kspTest", libs.lib("kotlin-metadata-jvm"))
+        }
       }
     }
   }

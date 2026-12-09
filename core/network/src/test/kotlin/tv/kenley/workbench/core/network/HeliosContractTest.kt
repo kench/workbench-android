@@ -65,7 +65,7 @@ class HeliosContractTest {
           request.getValue("path").jsonPrimitive.content
       val type = RESPONSE_TYPES[operation] ?: error("No response type for $operation; add one")
       try {
-        json.decodeFromJsonElement(type, response.getValue("body"))
+        val _ = json.decodeFromJsonElement(type, response.getValue("body"))
         decoded++
       } catch (e: SerializationException) {
         failing[case.getValue("name").jsonPrimitive.content] = e.message
