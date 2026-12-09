@@ -42,7 +42,10 @@ internal class AndroidDisplays @Inject constructor(@ApplicationContext context: 
   private val manager = context.getSystemService(DisplayManager::class.java)
 
   override val secondScreen: Flow<Int?> = callbackFlow {
-    val update = { trySend(secondScreen(manager.displays.map { it.info() })) }
+    // Dropped only once the flow is closed.
+    val update = {
+      val _ = trySend(secondScreen(manager.displays.map { it.info() }))
+    }
     val listener =
       object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {
