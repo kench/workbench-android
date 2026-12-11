@@ -48,6 +48,16 @@
         <item quantity="one">%1$d of %2$d device online</item>
         <item quantity="other">%1$d of %2$d devices online</item>
     </plurals>
+    <!-- When Helios doesn't report whether any of them is connected. -->
+    <plurals name="devices_summary_unknown">
+        <item quantity="one">%d device, online status not known</item>
+        <item quantity="other">%d devices, online status not known</item>
+    </plurals>
+    <!-- When Helios reports whether some are connected, but not all. -->
+    <plurals name="devices_summary_partly">
+        <item quantity="one">%1$d of %2$d device online, %3$d not known</item>
+        <item quantity="other">%1$d of %2$d devices online, %3$d not known</item>
+    </plurals>
     <string name="device_online">Online</string>
     <string name="device_offline">Offline</string>
     <string name="device_unknown">Not known</string>
