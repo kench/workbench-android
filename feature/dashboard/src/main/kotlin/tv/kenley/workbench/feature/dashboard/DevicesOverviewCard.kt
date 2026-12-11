@@ -11,7 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -69,8 +69,7 @@ constructor(private val auth: AuthRepository, private val devices: DeviceReposit
     if (data.isEmpty()) {
       listOf(resources.getString(R.string.devices_empty))
     } else {
-      val summary =
-        resources.getQuantityString(R.plurals.devices_summary, data.size, data.online, data.size)
+      val summary = data.summary(resources)
       val devices =
         if (size == CardSize.Small) {
           emptyList()
@@ -97,7 +96,7 @@ constructor(private val auth: AuthRepository, private val devices: DeviceReposit
       return
     }
     Text(
-      pluralStringResource(R.plurals.devices_summary, data.size, data.online, data.size),
+      data.summary(LocalResources.current),
       style = MaterialTheme.typography.bodyLarge,
     )
     if (size == CardSize.Small) return

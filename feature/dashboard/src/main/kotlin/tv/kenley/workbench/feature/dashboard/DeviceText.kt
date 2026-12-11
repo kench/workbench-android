@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +41,21 @@ internal fun HeliosDevice.statusText(): Int =
     connected == false -> R.string.device_offline
     else -> R.string.device_unknown
   }
+
+/**
+ * The overview's first line: how many of [this] are online. A device whose connection the cloud
+ * doesn't report is counted as not known, never as offline.
+ */
+internal fun List<HeliosDevice>.summary(resources: Resources): String {
+  val unknown = count { it.enabled && it.connected == null }
+  val reported = count { it.enabled && it.connected != null }
+  return when {
+    unknown == 0 -> resources.getQuantityString(R.plurals.devices_summary, size, online, size)
+    reported == 0 -> resources.getQuantityString(R.plurals.devices_summary_unknown, size, size)
+    else ->
+      resources.getQuantityString(R.plurals.devices_summary_partly, size, online, size, unknown)
+  }
+}
 
 /** How many of [this] are enabled and connected. */
 internal val List<HeliosDevice>.online: Int

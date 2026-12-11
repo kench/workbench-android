@@ -1,5 +1,6 @@
 package tv.kenley.workbench.feature.dashboard
 
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
 import kotlinx.coroutines.flow.first
@@ -95,6 +97,34 @@ class DevicesOverviewCardTest {
     composeTestRule.onNodeWithText("Disabled").assertExists()
     composeTestRule.onNodeWithText("t-2").performClick()
     assertEquals(listOf<CardAction>(CardAction.Open(DeviceDetailKey("d-t-2"))), actions)
+  }
+
+  @Test
+  fun summary_countsUnreportedDevicesAsNotKnown() {
+    val resources = ApplicationProvider.getApplicationContext<Context>().resources
+    val reported = listOf(device("t-1"), device("t-2", connected = false))
+    val unreported = listOf(device("t-1", connected = null), device("t-2", connected = null))
+    val partly = reported + device("t-3", connected = null)
+    // A disabled device's connection doesn't matter.
+    val disabled = device("t-4", enabled = false, connected = null)
+
+    assertEquals("1 of 2 devices online", reported.summary(resources))
+    assertEquals("2 devices, online status not known", unreported.summary(resources))
+    assertEquals("1 of 3 devices online, 1 not known", partly.summary(resources))
+    assertEquals("1 of 3 devices online", (reported + disabled).summary(resources))
+    assertEquals(
+      listOf("2 devices, online status not known"),
+      card.widgetLines(unreported, CardSize.Small, resources),
+    )
+  }
+
+  @Test
+  fun content_saysWhenConnectionsAreNotKnown() {
+    val list = listOf(device("t-1", connected = null))
+    composeTestRule.setContent { card.Content(list, CardSize.Medium) {} }
+
+    composeTestRule.onNodeWithText("1 device, online status not known").assertExists()
+    composeTestRule.onNodeWithText("Not known").assertExists()
   }
 
   @Test
