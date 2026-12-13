@@ -71,6 +71,14 @@ class QualityConventionPlugin : Plugin<Project> {
               // Sends through the Pebble app, which Robolectric doesn't have. WatchBridge, which
               // decides what to send, is tested with a fake WatchSender.
               classes("tv.kenley.workbench.pebble.PebbleKitSender*")
+              // mDL spike: needs BLE, a camera, Play Services or app assets, none of which
+              // Robolectric has. The ViewModel and screen are tested with a fake MdlReader.
+              classes(
+                "tv.kenley.workbench.core.mdoc.MultipazMdlReader*",
+                "tv.kenley.workbench.core.mdoc.TrustRoots*",
+                "tv.kenley.workbench.feature.toolmdlverify.MdlVerifyRouteKt*",
+                "tv.kenley.workbench.feature.toolmdlverify.QrScannerKt*",
+              )
             }
           }
           variant("debug") { verify { rule { minBound(MIN_LINE_COVERAGE) } } }
