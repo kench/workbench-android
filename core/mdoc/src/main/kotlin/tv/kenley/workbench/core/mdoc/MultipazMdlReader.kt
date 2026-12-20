@@ -94,7 +94,7 @@ constructor(@ApplicationContext private val context: Context, private val trustR
         MdocTransportOptions(),
       )
     try {
-      transport.open(deviceEngagement.eDeviceKey)
+      transport.open(deviceEngagement.eDeviceKeyBytes)
       transport.sendMessage(session.encryptMessage(Cbor.encode(request.toDataItem()), null))
       return session.decryptMessage(transport.waitForMessage()).first
     } finally {

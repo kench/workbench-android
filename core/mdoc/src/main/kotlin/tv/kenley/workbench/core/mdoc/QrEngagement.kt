@@ -45,23 +45,20 @@ data class QrEngagement(
         }
 
     // Multipaz decodes one BLE retrieval method into one entry per mode; fold them back together.
-    private fun bleOptions(engagement: DeviceEngagement): List<BleOption> =
-      engagement.connectionMethods
-        .filterIsInstance<MdocConnectionMethod.Ble>()
-        .takeIf { it.isNotEmpty() }
-        ?.let { modes ->
-          val peripheral = modes.filter { it.isMdocPeripheral }
-          val central = modes.filter { it.isMdocCentral }
-          listOf(
-            BleOption(
-              peripheralServerMode = peripheral.isNotEmpty(),
-              centralClientMode = central.isNotEmpty(),
-              serviceUuid =
-                (peripheral.firstNotNullOfOrNull { it.uuid }
-                    ?: central.firstNotNullOfOrNull { it.uuid })
-                  ?.toString(),
-            )
-          )
-        } ?: emptyList()
+    private fun bleOptions(engagement: DeviceEngagement): List<BleOption> {
+      val modes = engagement.connectionMethods.filterIsInstance<MdocConnectionMethod.Ble>()
+      if (modes.isEmpty()) return emptyList()
+      val peripheral = modes.filter { it.isMdocPeripheral }
+      val central = modes.filter { it.isMdocCentral }
+      val uuid =
+        peripheral.firstNotNullOfOrNull { it.uuid } ?: central.firstNotNullOfOrNull { it.uuid }
+      return listOf(
+        BleOption(
+          peripheralServerMode = peripheral.isNotEmpty(),
+          centralClientMode = central.isNotEmpty(),
+          serviceUuid = uuid?.toString(),
+        ),
+      )
+    }
   }
 }
