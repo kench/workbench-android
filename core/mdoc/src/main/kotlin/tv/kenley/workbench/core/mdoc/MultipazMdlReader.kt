@@ -14,7 +14,6 @@ import org.multipaz.crypto.AsymmetricKey
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcPrivateKey
 import org.multipaz.mdoc.connectionmethod.MdocConnectionMethod
-import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
 import org.multipaz.mdoc.engagement.DeviceEngagement
 import org.multipaz.mdoc.request.DeviceRequest
 import org.multipaz.mdoc.response.DeviceResponse
@@ -40,9 +39,7 @@ constructor(@ApplicationContext private val context: Context, private val trustR
   override suspend fun read(engagement: QrEngagement, elements: Set<MdlElement>): MdlReadResult {
     initializeApplication(context.applicationContext)
     val deviceEngagement = DeviceEngagement.fromDataItem(Cbor.decode(engagement.deviceEngagement))
-    val method =
-      MdocConnectionMethod.disambiguate(deviceEngagement.connectionMethods, MdocRole.MDOC_READER)
-        .firstOrNull { it is MdocConnectionMethodBle }
+    val method = deviceEngagement.connectionMethods.firstOrNull { it is MdocConnectionMethod.Ble }
     return if (method == null) {
       Failed(Stage.NO_BLE, null)
     } else {
@@ -97,7 +94,7 @@ constructor(@ApplicationContext private val context: Context, private val trustR
         MdocTransportOptions(),
       )
     try {
-      transport.open(deviceEngagement.eDeviceKey)
+      transport.open(deviceEngagement.eDeviceKeyBytes)
       transport.sendMessage(session.encryptMessage(Cbor.encode(request.toDataItem()), null))
       return session.decryptMessage(transport.waitForMessage()).first
     } finally {

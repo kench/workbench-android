@@ -10,7 +10,7 @@ import org.junit.Test
 import org.multipaz.cbor.Cbor
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcCurve
-import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
+import org.multipaz.mdoc.connectionmethod.MdocConnectionMethod
 import org.multipaz.mdoc.engagement.DeviceEngagement
 import org.multipaz.util.UUID
 
@@ -22,7 +22,7 @@ class QrEngagementTest {
     val bytes =
       Cbor.encode(
         DeviceEngagement.Builder(key, "1.0")
-          .addConnectionMethod(MdocConnectionMethodBle(true, false, uuid, null, null, null))
+          .addConnectionMethod(MdocConnectionMethod.Ble.GattPeripheral(uuid = uuid))
           .build()
           .toDataItem(),
       )
