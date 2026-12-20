@@ -2,7 +2,7 @@ package tv.kenley.workbench.core.mdoc
 
 import kotlin.io.encoding.Base64
 import org.multipaz.cbor.Cbor
-import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
+import org.multipaz.mdoc.connectionmethod.MdocConnectionMethod
 import org.multipaz.mdoc.engagement.DeviceEngagement
 
 /** What a reader needs from a wallet's QR code to start an ISO 18013-5 session over BLE. */
@@ -44,13 +44,24 @@ data class QrEngagement(
             ?.let { QrEngagement(it.version, bytes, bleOptions(it)) }
         }
 
+    // Multipaz decodes one BLE retrieval method into one entry per mode; fold them back together.
     private fun bleOptions(engagement: DeviceEngagement): List<BleOption> =
-      engagement.connectionMethods.filterIsInstance<MdocConnectionMethodBle>().map {
-        BleOption(
-          peripheralServerMode = it.supportsPeripheralServerMode,
-          centralClientMode = it.supportsCentralClientMode,
-          serviceUuid = (it.peripheralServerModeUuid ?: it.centralClientModeUuid)?.toString(),
-        )
-      }
+      engagement.connectionMethods
+        .filterIsInstance<MdocConnectionMethod.Ble>()
+        .takeIf { it.isNotEmpty() }
+        ?.let { modes ->
+          val peripheral = modes.filter { it.isMdocPeripheral }
+          val central = modes.filter { it.isMdocCentral }
+          listOf(
+            BleOption(
+              peripheralServerMode = peripheral.isNotEmpty(),
+              centralClientMode = central.isNotEmpty(),
+              serviceUuid =
+                (peripheral.firstNotNullOfOrNull { it.uuid }
+                    ?: central.firstNotNullOfOrNull { it.uuid })
+                  ?.toString(),
+            )
+          )
+        } ?: emptyList()
   }
 }

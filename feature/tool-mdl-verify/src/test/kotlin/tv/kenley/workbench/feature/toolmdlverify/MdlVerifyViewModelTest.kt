@@ -8,7 +8,7 @@ import org.junit.Test
 import org.multipaz.cbor.Cbor
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcCurve
-import org.multipaz.mdoc.connectionmethod.MdocConnectionMethodBle
+import org.multipaz.mdoc.connectionmethod.MdocConnectionMethod
 import org.multipaz.mdoc.engagement.DeviceEngagement
 import org.multipaz.util.UUID
 import tv.kenley.workbench.core.mdoc.MdlReadResult
@@ -69,13 +69,8 @@ class MdlVerifyViewModelTest {
   private suspend fun walletQr(): String {
     val key = Crypto.createEcPrivateKey(EcCurve.P256).publicKey
     val ble =
-      MdocConnectionMethodBle(
-        true,
-        false,
-        UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb"),
-        null,
-        null,
-        null,
+      MdocConnectionMethod.Ble.GattPeripheral(
+        uuid = UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb"),
       )
     val bytes =
       Cbor.encode(
