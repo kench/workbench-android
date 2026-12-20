@@ -55,7 +55,7 @@ jobs:
             17
             21
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # ktfmt with Google style.
       - name: Check formatting
         run: ./gradlew ktfmtCheck
@@ -74,7 +74,7 @@ jobs:
             17
             21
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: detekt and Android Lint
         run: ./gradlew --continue detekt lintDebug
       - name: Upload Lint report
@@ -99,7 +99,7 @@ jobs:
             17
             21
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # Fails below 90% line coverage in any module (build-logic QualityConventionPlugin).
       - name: Test with coverage
         run: ./gradlew --continue testDebugUnitTest koverVerifyDebug koverHtmlReportDebug
@@ -125,7 +125,7 @@ jobs:
             17
             21
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Build debug APK
         run: ./gradlew assembleDebug
       # Download from the run's Artifacts and install with `adb install app-debug.apk`.
